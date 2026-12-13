@@ -21,18 +21,26 @@
     <p class="text-sm text-dim mb-8">Keys are stored locally and only sent to their respective services.</p>
 
     <div class="flex flex-col gap-6">
-      {#each [
-        { label: 'OpenAI API Key', field: 'openai', ph: 'sk-…', hint: 'GPT-4o — identifies game name from exe filename' },
-        { label: 'RAWG API Key', field: 'rawg', ph: 'Your RAWG key', hint: 'Free at rawg.io — cover art, screenshots, description, metacritic' },
-        { label: 'YouTube Data API Key (optional)', field: 'youtube', ph: 'AIza…', hint: 'Free at console.cloud.google.com — enables embedded trailers' },
-      ] as f}
-        <div class="flex flex-col gap-1.5">
-          <label for="key-{f.field}" class="text-sm font-medium">{f.label}</label>
-          <input id="key-{f.field}" type="password" bind:value={keys[f.field as keyof typeof keys]} placeholder={f.ph}
-            class="bg-bg border border-border rounded-lg px-4 py-2.5 text-sm placeholder-muted outline-none focus:border-accent transition-colors font-mono" />
-          <p class="text-xs text-muted">{f.hint}</p>
-        </div>
-      {/each}
+      <div class="flex flex-col gap-1.5">
+        <label for="key-openai" class="text-sm font-medium">OpenAI API Key</label>
+        <input id="key-openai" type="password" bind:value={keys.openai} placeholder="sk-…"
+          class="bg-bg border border-border rounded-lg px-4 py-2.5 text-sm placeholder-muted outline-none focus:border-accent transition-colors font-mono" />
+        <p class="text-xs text-muted">GPT-4o — identifies game name from exe filename</p>
+      </div>
+
+      <div class="flex flex-col gap-1.5">
+        <label for="key-rawg" class="text-sm font-medium">RAWG API Key</label>
+        <input id="key-rawg" type="password" bind:value={keys.rawg} placeholder="Your RAWG key"
+          class="bg-bg border border-border rounded-lg px-4 py-2.5 text-sm placeholder-muted outline-none focus:border-accent transition-colors font-mono" />
+        <p class="text-xs text-muted">Free at rawg.io — cover art, screenshots, description, metacritic</p>
+      </div>
+
+      <div class="flex flex-col gap-1.5">
+        <label for="key-youtube" class="text-sm font-medium">YouTube Data API Key <span class="text-muted font-normal">(optional)</span></label>
+        <input id="key-youtube" type="password" bind:value={keys.youtube} placeholder="AIza…"
+          class="bg-bg border border-border rounded-lg px-4 py-2.5 text-sm placeholder-muted outline-none focus:border-accent transition-colors font-mono" />
+        <p class="text-xs text-muted">Free at console.cloud.google.com — enables embedded trailers</p>
+      </div>
 
       <button on:click={save}
         class="flex items-center gap-2 bg-accent hover:bg-accent-h text-white px-5 py-2.5 rounded-lg text-sm font-medium transition-colors w-fit">
