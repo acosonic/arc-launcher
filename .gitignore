@@ -1,8 +1,8 @@
 node_modules/
-out/
 dist/
+src-tauri/target/
+dev.log
+*.log
 .env
-*.local
-
-# electron-store data (contains API keys)
-app-data/
+.env.*
+store.json

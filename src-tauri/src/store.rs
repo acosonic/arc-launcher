@@ -1,0 +1,91 @@
+use serde::{Deserialize, Serialize};
+use std::fs;
+use std::path::PathBuf;
+use tauri::Manager;
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct Game {
+    pub id: String,
+    pub name: String,
+    pub executable_path: String,
+    pub cover_url: Option<String>,
+    pub background_url: Option<String>,
+    pub screenshots: Vec<String>,
+    pub description: Option<String>,
+    pub genres: Vec<String>,
+    pub release_year: Option<i32>,
+    pub metacritic: Option<i32>,
+    pub youtube_video_id: Option<String>,
+    pub youtube_search_query: Option<String>,
+    pub platform: Option<String>,
+    pub added_at: i64,
+    pub last_played: Option<i64>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+pub struct ApiKeys {
+    pub openai: String,
+    pub rawg: String,
+    pub youtube: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+struct StoreData {
+    games: Vec<Game>,
+    api_keys: ApiKeys,
+}
+
+fn store_path(app: &tauri::AppHandle) -> PathBuf {
+    let mut p = app.path().app_data_dir().unwrap_or_default();
+    fs::create_dir_all(&p).ok();
+    p.push("store.json");
+    p
+}
+
+fn read(app: &tauri::AppHandle) -> StoreData {
+    let path = store_path(app);
+    fs::read_to_string(&path)
+        .ok()
+        .and_then(|s| serde_json::from_str(&s).ok())
+        .unwrap_or_default()
+}
+
+fn write(app: &tauri::AppHandle, data: &StoreData) {
+    if let Ok(json) = serde_json::to_string_pretty(data) {
+        fs::write(store_path(app), json).ok();
+    }
+}
+
+pub fn get_games(app: &tauri::AppHandle) -> Vec<Game> {
+    read(app).games
+}
+
+pub fn save_game(app: &tauri::AppHandle, game: Game) {
+    let mut data = read(app);
+    if let Some(idx) = data.games.iter().position(|g| g.id == game.id) {
+        data.games[idx] = game;
+    } else {
+        data.games.push(game);
+    }
+    write(app, &data);
+}
+
+pub fn delete_game(app: &tauri::AppHandle, id: &str) {
+    let mut data = read(app);
+    data.games.retain(|g| g.id != id);
+    write(app, &data);
+}
+
+pub fn get_api_keys(app: &tauri::AppHandle) -> ApiKeys {
+    read(app).api_keys
+}
+
+pub fn save_api_keys(app: &tauri::AppHandle, keys: ApiKeys) {
+    let mut data = read(app);
+    data.api_keys = keys;
+    write(app, &data);
+}
+
+pub fn get_game(app: &tauri::AppHandle, id: &str) -> Option<Game> {
+    read(app).games.into_iter().find(|g| g.id == id)
+}

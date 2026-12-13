@@ -1,37 +1,28 @@
 {
   "name": "arc-launcher",
+  "private": true,
   "version": "1.0.0",
-  "description": "Minimalist cross-platform game launcher with AI-powered metadata",
-  "main": "dist/main/index.js",
+  "type": "module",
   "scripts": {
-    "dev": "electron-vite dev",
-    "build": "electron-vite build",
-    "preview": "electron-vite preview",
-    "start": "electron ."
+    "dev": "tauri dev",
+    "build": "tauri build",
+    "preview": "vite preview",
+    "vite:dev": "vite",
+    "vite:build": "vite build"
   },
-  "keywords": ["game-launcher", "electron", "gaming"],
-  "author": "acosonic",
-  "license": "MIT",
   "devDependencies": {
-    "@electron-toolkit/tsconfig": "^1.0.1",
-    "@types/react": "^18.2.0",
-    "@types/react-dom": "^18.2.0",
-    "@vitejs/plugin-react": "^4.2.0",
+    "@sveltejs/vite-plugin-svelte": "^3.0.0",
+    "@tauri-apps/cli": "^2",
     "autoprefixer": "^10.4.17",
-    "electron": "^28.3.3",
-    "electron-vite": "^2.3.0",
     "postcss": "^8.4.33",
+    "svelte": "^4.2.0",
+    "svelte-check": "^3.6.0",
     "tailwindcss": "^3.4.1",
     "typescript": "^5.3.3",
     "vite": "^5.0.0"
   },
   "dependencies": {
-    "@electron-toolkit/preload": "^3.0.1",
-    "@electron-toolkit/utils": "^3.0.0",
-    "axios": "^1.6.5",
-    "electron-store": "^8.1.0",
-    "openai": "^4.26.0",
-    "react": "^18.2.0",
-    "react-dom": "^18.2.0"
+    "@tauri-apps/api": "^2",
+    "@tauri-apps/plugin-opener": "^2"
   }
 }

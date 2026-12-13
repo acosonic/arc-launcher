@@ -1,0 +1,12 @@
+import { invoke } from '@tauri-apps/api/core'
+import type { Game, ApiKeys } from './types'
+
+export const api = {
+  getGames: () => invoke<Game[]>('get_games'),
+  addGame: (path: string) => invoke<{ success: boolean; game?: Game; error?: string }>('add_game', { path }),
+  launchGame: (id: string) => invoke<boolean>('launch_game', { id }),
+  deleteGame: (id: string) => invoke<boolean>('delete_game', { id }),
+  refetchMetadata: (id: string) => invoke<{ success: boolean; game?: Game; error?: string }>('refetch_metadata', { id }),
+  getApiKeys: () => invoke<ApiKeys>('get_api_keys'),
+  saveApiKeys: (keys: ApiKeys) => invoke<boolean>('save_api_keys', { keys }),
+}
