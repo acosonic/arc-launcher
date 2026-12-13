@@ -1,5 +1,7 @@
 # Arc Launcher
 
+![Arc Launcher library](docs/screenshot-library.png)
+
 A fast, minimal game launcher built with Tauri 2 + Svelte 4 + Rust.  
 ~10 MB binary. No Electron, no Chromium — native WebView only.
 
