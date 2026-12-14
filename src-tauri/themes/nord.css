@@ -1,0 +1,17 @@
+/*
+ * @name Nord
+ * @description Cold arctic blues. Colours only: the simplest kind of theme.
+ */
+:root {
+  --bg:           #2e3440;
+  --surface:      #3b4252;
+  --border:       #434c5e;
+  --accent:       #88c0d0;
+  --accent-hover: #8fbcbb;
+  --text:         #d8dee9;
+  --text-bright:  #eceff4;
+  --dim:          #a3adbf;
+  --muted:        #7b88a1;
+  --on-accent:    #2e3440;
+  --scrollbar:    #4c566a;
+}

@@ -1,7 +1,8 @@
 <script lang="ts">
   import { onMount } from 'svelte'
   import { api } from '../tauri'
-  import type { ApiKeys } from '../types'
+  import type { ApiKeys, Theme } from '../types'
+  import { loadTheme } from '../theme'
 
   let keys: ApiKeys = { openai: '', rawg: '', thegamesdb: '', youtube: '' }
   let status: 'idle' | 'saving' | 'saved' = 'idle'
@@ -9,9 +10,30 @@
   let debounce: ReturnType<typeof setTimeout>
   let idleTimer: ReturnType<typeof setTimeout>
 
-  onMount(async () => {
-    keys = await api.getApiKeys()
-    loaded = true
+  let themes: Theme[] = []
+  let activeTheme = ''
+  let themesFolder = ''
+  $: themeInfo = themes.find(t => t.id === activeTheme)
+
+  async function refreshThemes() {
+    const state = await loadTheme()
+    themes = state.themes
+    themesFolder = state.folder
+    // A selected theme whose file was deleted shows as the built-in look.
+    activeTheme = state.themes.some(t => t.id === state.active) ? state.active ?? '' : ''
+  }
+
+  async function chooseTheme() {
+    await api.setTheme(activeTheme || null)
+    await refreshThemes()
+  }
+
+  onMount(() => {
+    api.getApiKeys().then(k => { keys = k; loaded = true })
+    refreshThemes()
+    // Pick up themes added or edited while the app was in the background.
+    window.addEventListener('focus', refreshThemes)
+    return () => window.removeEventListener('focus', refreshThemes)
   })
 
   async function persist() {
@@ -38,7 +60,7 @@
   }
 </script>
 
-<div class="h-full overflow-y-auto p-8">
+<div data-ui="settings" class="h-full overflow-y-auto p-8">
   <div class="max-w-lg">
     <h1 class="text-xl font-bold mb-1">Settings</h1>
     <p class="text-sm text-dim mb-8">Keys are stored locally and only sent to their respective services. Changes save automatically.</p>
@@ -83,6 +105,32 @@
           <span class="text-muted">Changes are saved automatically.</span>
         {/if}
       </div>
+    </div>
+
+    <h2 class="text-base font-semibold mt-10 mb-1">Theme</h2>
+    <p class="text-sm text-dim mb-4">Themes are CSS files in the themes folder. Add your own or edit the examples; changes apply when you come back to this window.</p>
+    <div class="flex flex-col gap-1.5">
+      <div class="flex gap-2">
+        <select id="theme" bind:value={activeTheme} on:change={chooseTheme}
+          class="flex-1 min-w-0 appearance-none bg-bg text-fg border border-border rounded-lg px-4 py-2.5 text-sm outline-none focus:border-accent transition-colors cursor-pointer">
+          <option value="">Default</option>
+          {#each themes as t (t.id)}
+            <option value={t.id}>{t.name}</option>
+          {/each}
+        </select>
+        <button on:click={() => api.openThemesFolder()}
+          class="bg-surface hover:bg-border border border-border px-4 py-2.5 rounded-lg text-sm text-dim hover:text-bright transition-colors whitespace-nowrap">
+          Open folder
+        </button>
+        <button on:click={refreshThemes}
+          class="bg-surface hover:bg-border border border-border px-4 py-2.5 rounded-lg text-sm text-dim hover:text-bright transition-colors">
+          Reload
+        </button>
+      </div>
+      {#if themeInfo?.description}
+        <p class="text-xs text-muted">{themeInfo.description}</p>
+      {/if}
+      <p class="text-xs text-muted font-mono break-all select-text">{themesFolder}</p>
     </div>
 
     <div class="mt-10 p-4 rounded-xl bg-surface border border-border">

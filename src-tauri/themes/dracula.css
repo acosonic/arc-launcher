@@ -1,0 +1,17 @@
+/*
+ * @name Dracula
+ * @description Dark purple with pink accents. Colours only.
+ */
+:root {
+  --bg:           #1e1f29;
+  --surface:      #282a36;
+  --border:       #3a3d4f;
+  --accent:       #bd93f9;
+  --accent-hover: #ff79c6;
+  --text:         #f8f8f2;
+  --text-bright:  #ffffff;
+  --dim:          #b6b9cc;
+  --muted:        #6272a4;
+  --on-accent:    #1e1f29;
+  --scrollbar:    #44475a;
+}

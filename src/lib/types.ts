@@ -26,6 +26,20 @@ export interface ApiKeys {
   youtube: string
 }
 
+export interface Theme {
+  id: string
+  name: string
+  description: string | null
+  css: string
+}
+
+export interface ThemeState {
+  themes: Theme[]
+  /** Selected theme id; null is the built-in look. */
+  active: string | null
+  folder: string
+}
+
 export interface ScanCandidate {
   path: string
   name: string

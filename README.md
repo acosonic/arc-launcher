@@ -29,6 +29,7 @@
 - **🧲 Drag & drop** — drop an `.exe`, `.lnk`, `.AppImage` or a ROM anywhere on the window to add it.
 - **🐧 Linux apps** — installed games are picked up from `.desktop` entries (apt, Flatpak, Snap).
 - **⚙️ Advanced launch options** — add custom launch arguments per game (e.g. `--fullscreen`), with a live command preview.
+- **🖌️ Themes** — drop a `.css` file into the themes folder to recolour or completely restyle the app; four examples included.
 - **▶️ YouTube trailers** — embedded player or a search link per game.
 - **🔐 Local-first** — your library and API keys are stored locally and auto-saved; keys are only sent to their own services.
 
@@ -37,6 +38,25 @@
 | Game page | Scan |
 |---|---|
 | ![Game page](docs/screenshot-game.png) | ![Scan](docs/screenshot-scan.png) |
+
+## 🎨 Themes
+
+A theme is a plain `.css` file in the themes folder. Pick one in **Settings → Theme**; **Open folder** takes you to the files.
+
+| Synthwave (example) | Paper (light) |
+|:---:|:---:|
+| ![Synthwave theme](docs/screenshot-theme-synthwave.png) | ![Paper theme](docs/screenshot-theme-paper.png) |
+
+- Most themes just set a dozen colour variables (`--bg`, `--accent`, `--text`, …).
+- A theme is ordinary CSS loaded after the app's own, so it can change anything else too: fonts, shadows, animation, layout. Stable `data-ui` hooks (`[data-ui="game-card"]`, `[data-ui="sidebar"]`, …) are there so you do not depend on internal class names.
+- Edit a file and switch back to Arc: the change is applied, no restart.
+- Four examples are written to the folder on first start: Nord, Dracula, Paper (light) and Synthwave, the last one a commented tour of what is possible.
+
+The variables and hooks are listed in [`src-tauri/themes/README.md`](src-tauri/themes/README.md), which is also copied into the themes folder.
+
+Themes folder: `~/.local/share/com.acosonic.arc-launcher/themes` on Linux, `%APPDATA%\com.acosonic.arc-launcher\themes` on Windows.
+
+A theme cannot run code, but it can load images or fonts from the internet. Read a theme you got from someone else before using it.
 
 ## 📥 Install
 

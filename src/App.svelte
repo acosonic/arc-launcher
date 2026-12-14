@@ -2,6 +2,7 @@
   import { onMount } from 'svelte'
   import { listen } from '@tauri-apps/api/event'
   import { api } from './lib/tauri'
+  import { loadTheme } from './lib/theme'
   import type { Game } from './lib/types'
   import Sidebar from './lib/components/Sidebar.svelte'
   import GameGrid from './lib/components/GameGrid.svelte'
@@ -71,6 +72,9 @@
   }
 
   onMount(async () => {
+    loadTheme()
+    // A theme file edited in another program shows up on return to the app.
+    window.addEventListener('focus', loadTheme)
     await loadGames()
     // Listen for files dropped via Tauri native drag-drop
     await listen<{ paths: string[] }>('tauri://drag-drop', async (event) => {
@@ -104,7 +108,7 @@
   }
 </script>
 
-<div class="flex h-screen w-screen overflow-hidden bg-bg">
+<div data-ui="app" class="flex h-screen w-screen overflow-hidden bg-bg">
   <Sidebar
     {view}
     on:view={e => { view = e.detail; selectedGame = null }}
@@ -139,7 +143,7 @@
     {/if}
 
     {#if addStatus}
-      <div class="absolute z-30 bottom-6 left-1/2 -translate-x-1/2 bg-surface border border-border rounded-lg px-5 py-3 text-sm shadow-xl flex items-center gap-3">
+      <div data-ui="toast" class="absolute z-30 bottom-6 left-1/2 -translate-x-1/2 bg-surface border border-border rounded-lg px-5 py-3 text-sm shadow-xl flex items-center gap-3">
         {#if adding}
           <span class="w-4 h-4 border-2 border-accent border-t-transparent rounded-full animate-spin inline-block"></span>
         {/if}

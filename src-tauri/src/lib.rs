@@ -3,6 +3,7 @@ mod metadata;
 mod platform;
 mod scan;
 mod store;
+mod themes;
 
 use commands::*;
 
@@ -22,6 +23,9 @@ pub fn run() {
             scan_for_games,
             cancel_scan,
             pick_folder,
+            get_themes,
+            set_theme,
+            open_themes_folder,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
