@@ -1,6 +1,8 @@
 <div align="center">
 
-# 🎮 Arc Launcher
+<img src="docs/logo.svg" alt="Arc Launcher icon" width="140">
+
+# Arc Launcher
 
 ### A fast, minimal game launcher for your PC games, ROMs and emulators.
 
@@ -149,7 +151,9 @@ Good first contributions: more emulator signatures and ROM extensions in `src-ta
 
 - **It's an honest experiment.** The project is a real, working demonstration of how far AI-assisted development goes on a non-trivial desktop app — not a toy snippet, but a full launcher with a Rust backend, native packaging and tests.
 - **Transparency.** Plenty of software is now written with heavy AI help without saying so. This project says so plainly, so you know exactly what you're looking at.
-- **Speed over ceremony.** The whole thing — scanning, emulator detection, two metadata providers, placeholder art, launch options and signed packages — came together in a single focused session.
+- **Speed over ceremony.** The whole thing — scanning, emulator detection, two metadata providers, placeholder art, launch options and packages — came together in a single focused session.
+
+**The icon** (a rocket lifting off through the letter A) was designed by **Codex Astra 6.3**; the source is [`docs/logo.svg`](docs/logo.svg).
 
 If that makes you want to read every line before you run it: good, please do. The source is here for exactly that.
 

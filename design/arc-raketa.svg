@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title desc">
+  <title id="title">Arc Launcher</title>
+  <desc id="desc">Crveno-bela raketica čija krila spajaju krake ljubičastog slova A.</desc>
+  <defs>
+    <linearGradient id="arch" x1="0.25" y1="0" x2="0.52" y2="1">
+      <stop stop-color="#ad80ff"/>
+      <stop offset=".48" stop-color="#774dff"/>
+      <stop offset="1" stop-color="#5930d7"/>
+    </linearGradient>
+    <linearGradient id="inner" x2="0" y2="1">
+      <stop stop-color="#4b22ad"/>
+      <stop offset=".54" stop-color="#311575"/>
+      <stop offset="1" stop-color="#773de9"/>
+    </linearGradient>
+    <linearGradient id="red" x2=".55" y2="1">
+      <stop stop-color="#ffaf47"/>
+      <stop offset=".46" stop-color="#ff5545"/>
+      <stop offset="1" stop-color="#f41a56"/>
+    </linearGradient>
+    <linearGradient id="porcelain" x2="1" y2=".3">
+      <stop stop-color="#ffffff"/>
+      <stop offset=".47" stop-color="#fffdf8"/>
+      <stop offset="1" stop-color="#d7e7ff"/>
+    </linearGradient>
+    <linearGradient id="glass" x1=".25" y1="0" x2=".7" y2="1">
+      <stop stop-color="#69fbff"/>
+      <stop offset=".5" stop-color="#1acfff"/>
+      <stop offset="1" stop-color="#2760ee"/>
+    </linearGradient>
+    <linearGradient id="flame" x2="0" y2="1">
+      <stop stop-color="#ffb000"/>
+      <stop offset=".55" stop-color="#ff7514"/>
+      <stop offset="1" stop-color="#ff3448"/>
+    </linearGradient>
+    <clipPath id="hull">
+      <path d="M250 101Q256 94 262 101C316 157 335 235 297 330Q295 335 290 335H222Q217 335 215 330C177 235 196 157 250 101Z"/>
+    </clipPath>
+    <clipPath id="fins">
+      <path d="M208 255C143 290 126 374 69 472H116C135 472 143 466 151 448L192 354Q197 342 223 335H289Q315 342 320 354L361 448C369 466 377 472 396 472H443C386 374 369 290 304 255Z"/>
+    </clipPath>
+  </defs>
+  <g id="letter-a">
+    <path fill="url(#arch)" d="M198 68C221 18 291 18 314 68L489 444C496 459 488 472 472 472H456L341 312H171L56 472H40C24 472 16 459 23 444Z"/>
+    <path fill="#fff" opacity=".28" d="M77 328L198 68C221 18 291 18 314 68L346 137L306 69C282 31 230 32 207 73Z"/>
+    <path fill="url(#inner)" d="M211 129Q256 38 301 129L472 472H422L318 293H194L90 472H40Z"/>
+  </g>
+  <g id="exhaust">
+    <path fill="url(#flame)" d="M231 366C210 390 203 421 224 444L231 428Q234 456 256 483Q278 456 281 428L288 444C309 421 302 390 281 366Z"/>
+    <path fill="#ffde28" d="M256 455Q216 402 256 370Q296 402 256 455Z"/>
+    <path fill="#fff8bc" d="M256 422Q237 393 256 374Q275 393 256 422Z"/>
+    <path fill="#301763" d="M200 322H312L295 361Q292 368 284 368H228Q220 368 217 361Z"/>
+    <path fill="#ffbb17" d="M210 333H302L295 349H217Z"/>
+  </g>
+  <g clip-path="url(#fins)">
+    <path fill="url(#red)" d="M69 255H443V472H69Z"/>
+    <path fill="#8c073d" opacity=".28" d="M206 231H306L326 261Q325 312 302 350H210Q187 312 186 261Z"/>
+  </g>
+  <g clip-path="url(#hull)">
+    <path fill="url(#porcelain)" d="M180 92H332V340H180Z"/>
+    <path fill="#adc6ff" d="M275 110Q347 228 257 335H320V110Z"/>
+    <path fill="url(#red)" d="M190 173Q256 160 322 173V90H190Z"/>
+    <path fill="#fff" opacity=".48" d="M228 148Q235 130 249 119Q237 135 234 150Q227 156 228 148Z"/>
+  </g>
+  <g id="porthole">
+    <circle cx="256" cy="235" r="44" fill="#c3d8ff"/>
+    <circle cx="256" cy="231" r="42" fill="#301763"/>
+    <circle cx="256" cy="231" r="32" fill="url(#glass)"/>
+    <path fill="#fff" opacity=".22" d="M225 239A32 32 0 0 1 287 223Q263 243 225 239Z"/>
+    <path fill="none" stroke="white" stroke-width="9" stroke-linecap="round" d="M237 226Q240 216 250 213"/>
+    <circle cx="273" cy="246" r="4" fill="#a3fdff"/>
+  </g>
+</svg>

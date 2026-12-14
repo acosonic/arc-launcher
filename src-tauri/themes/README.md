@@ -67,7 +67,7 @@ depend on internal class names:
 |---------------------------|--------------------------------------------------|
 | `[data-ui="app"]`         | The whole window                                 |
 | `[data-ui="sidebar"]`     | Left sidebar                                     |
-| `[data-ui="logo"]`        | Logo square in the sidebar                       |
+| `[data-ui="logo"]`        | Logo image in the sidebar                        |
 | `[data-ui="nav-item"]`    | Library / Scan / Settings; `[data-active="true"]` on the current one |
 | `[data-ui="game-grid"]`   | Library view                                     |
 | `[data-ui="game-card"]`   | One game in the library                          |

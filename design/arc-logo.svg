@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title desc">
+  <title id="title">Arc Launcher logo</title>
+  <desc id="desc">A violet arc surrounding a play symbol on a dark rounded square.</desc>
+  <defs>
+    <linearGradient id="arc" x1="86" y1="100" x2="414" y2="408" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#A29BFF"/>
+      <stop offset="1" stop-color="#665CFF"/>
+    </linearGradient>
+  </defs>
+  <rect x="16" y="16" width="480" height="480" rx="112" fill="#14141C"/>
+  <path d="M351 132a158 158 0 1 0 0 248" fill="none" stroke="url(#arc)" stroke-width="42" stroke-linecap="round"/>
+  <path d="M218 181c0-9 10-14 18-9l99 71c9 6 9 20 0 26l-99 71c-8 5-18 0-18-9z" fill="#F5F4FF"/>
+</svg>
