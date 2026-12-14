@@ -14,7 +14,7 @@
       </div>
       <div>
         <p class="font-medium mb-1">No games yet</p>
-        <p class="text-dim text-sm">Drop .exe or .lnk files anywhere to add games</p>
+        <p class="text-dim text-sm">Drop a game or ROM anywhere, or use Scan to search a folder</p>
       </div>
     </div>
   {:else}

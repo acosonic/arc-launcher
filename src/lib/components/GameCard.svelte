@@ -2,6 +2,7 @@
   import { createEventDispatcher } from 'svelte'
   import { api } from '../tauri'
   import type { Game } from '../types'
+  import PlaceholderArt from './PlaceholderArt.svelte'
   export let game: Game
   let hovered = false
   let imgError = false
@@ -27,9 +28,7 @@
       <img src={game.cover_url} alt={game.name} class="w-full h-full object-cover"
         on:error={() => imgError = true} />
     {:else}
-      <div class="w-full h-full flex items-center justify-center bg-gradient-to-br from-surface to-bg">
-        <span class="text-4xl font-bold text-border select-none">{game.name[0]?.toUpperCase()}</span>
-      </div>
+      <PlaceholderArt name={game.name} />
     {/if}
 
     {#if hovered}
@@ -38,6 +37,13 @@
           class="w-11 h-11 rounded-full bg-accent hover:bg-accent-h flex items-center justify-center transition-colors shadow-lg">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="white"><polygon points="5 3 19 12 5 21 5 3"/></svg>
         </button>
+      </div>
+    {/if}
+
+    {#if game.emu_platform}
+      <div class="absolute top-2 left-2 max-w-[75%] truncate text-[10px] font-semibold px-1.5 py-0.5 rounded bg-bg/85 text-accent border border-accent/40"
+        title={game.kind === 'emulator' ? `Emulator for ${game.emu_platform}` : `Runs in an emulator: ${game.emu_platform}`}>
+        {game.kind === 'emulator' ? 'Emulator · ' : ''}{game.emu_platform}
       </div>
     {/if}
 

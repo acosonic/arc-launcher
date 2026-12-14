@@ -1,4 +1,5 @@
 use std::path::Path;
+use crate::platform::{self, KIND_EMULATOR};
 use crate::store::{ApiKeys, Game};
 
 fn clean_filename(path: &str) -> String {
@@ -22,7 +23,7 @@ fn clean_filename(path: &str) -> String {
         .join(" ")
 }
 
-pub async fn identify_game(path: &str, openai_key: &str) -> String {
+pub async fn identify_game(path: &str, openai_key: &str, platform: Option<&str>) -> String {
     let cleaned = clean_filename(path);
     if openai_key.is_empty() { return cleaned; }
 
@@ -30,8 +31,9 @@ pub async fn identify_game(path: &str, openai_key: &str) -> String {
     let body = serde_json::json!({
         "model": "gpt-4o",
         "messages": [{"role":"user","content": format!(
-            "What video game is this file referring to: \"{}\"? Reply with ONLY the full official game title.",
-            cleaned
+            "What video game is this file referring to: \"{}\"{}? Reply with ONLY the full official game title.",
+            cleaned,
+            platform.map(|p| format!(" (a {} game)", p)).unwrap_or_default()
         )}],
         "max_tokens": 50
     });
@@ -109,6 +111,82 @@ pub async fn fetch_rawg(name: &str, rawg_key: &str) -> Option<RawgData> {
     })
 }
 
+/// TheGamesDB genre id → name (from /v1/Genres, a fixed list).
+fn tgdb_genre(id: u64) -> Option<&'static str> {
+    Some(match id {
+        1 => "Action", 2 => "Adventure", 3 => "Construction and Management Simulation",
+        4 => "Role-Playing", 5 => "Puzzle", 6 => "Strategy", 7 => "Racing", 8 => "Shooter",
+        9 => "Life Simulation", 10 => "Fighting", 11 => "Sports", 12 => "Sandbox",
+        13 => "Flight Simulator", 14 => "MMO", 15 => "Platform", 16 => "Stealth", 17 => "Music",
+        18 => "Horror", 19 => "Vehicle Simulation", 20 => "Board", 21 => "Education",
+        22 => "Family", 23 => "Party", 24 => "Productivity", 25 => "Quiz", 26 => "Utility",
+        27 => "Virtual Console", 28 => "Unofficial", 29 => "GBA Video / PSP Video", 30 => "Demo",
+        _ => return None,
+    })
+}
+
+/// Metadata from TheGamesDB — used when RAWG has no key or no match.
+/// Strong on retro / emulated platforms where RAWG is thin.
+pub async fn fetch_thegamesdb(name: &str, key: &str) -> Option<RawgData> {
+    if key.is_empty() { return None; }
+    let client = reqwest::Client::new();
+
+    let search: serde_json::Value = client
+        .get("https://api.thegamesdb.net/v1/Games/ByGameName")
+        .query(&[("apikey", key), ("name", name),
+                 ("fields", "overview,genres,platform"), ("include", "platform")])
+        .send().await.ok()?.json().await.ok()?;
+
+    let game = search["data"]["games"].as_array()?.first()?;
+    let game_id = game["id"].as_u64()?;
+
+    let genres = game["genres"].as_array().map(|a|
+        a.iter().filter_map(|g| g.as_u64()).filter_map(tgdb_genre).map(String::from).collect()
+    ).unwrap_or_default();
+
+    let platform = game["platform"].as_u64()
+        .and_then(|pid| search["include"]["platform"][pid.to_string()]["name"].as_str())
+        .map(String::from);
+
+    let release_year = game["release_date"].as_str()
+        .and_then(|d| d.split('-').next())
+        .and_then(|y| y.parse::<i32>().ok());
+
+    // Separate call carries box art, fanart and screenshots.
+    let (cover_url, background_url, screenshots) = async {
+        let imgs: serde_json::Value = client
+            .get("https://api.thegamesdb.net/v1/Games/Images")
+            .query(&[("apikey", key), ("games_id", game_id.to_string().as_str())])
+            .send().await.ok()?.json().await.ok()?;
+        let base = imgs["data"]["base_url"]["original"].as_str().unwrap_or("").to_string();
+        let list = imgs["data"]["images"][game_id.to_string()].as_array()?;
+        let url = |f: &str| format!("{}{}", base, f);
+
+        let cover = list.iter().find(|i|
+                i["type"] == "boxart" && i["side"] == "front")
+            .and_then(|i| i["filename"].as_str()).map(url);
+        let fanart = list.iter().find(|i| i["type"] == "fanart")
+            .and_then(|i| i["filename"].as_str()).map(url);
+        let shots = list.iter()
+            .filter(|i| i["type"] == "screenshot")
+            .filter_map(|i| i["filename"].as_str()).take(8).map(url).collect::<Vec<_>>();
+        Some((cover, fanart, shots))
+    }.await.unwrap_or((None, None, Vec::new()));
+
+    Some(RawgData {
+        name: game["game_title"].as_str().unwrap_or(name).to_string(),
+        background_url: background_url.or_else(|| cover_url.clone()),
+        cover_url,
+        screenshots,
+        description: game["overview"].as_str()
+            .filter(|s| !s.is_empty()).map(|s| s.replace("\r\n", "\n")),
+        genres,
+        release_year,
+        metacritic: None, // TheGamesDB has an ESRB rating, not a numeric score.
+        platform,
+    })
+}
+
 pub async fn find_youtube(name: &str, yt_key: &str) -> (Option<String>, String) {
     let query = format!("{} official trailer", name);
     if yt_key.is_empty() { return (None, query); }
@@ -127,9 +205,20 @@ pub async fn find_youtube(name: &str, yt_key: &str) -> (Option<String>, String) 
 }
 
 pub async fn build_game(path: String, keys: &ApiKeys) -> Game {
-    let name = identify_game(&path, &keys.openai).await;
-    let rawg = fetch_rawg(&name, &keys.rawg).await;
-    let (yt_id, yt_query) = find_youtube(&name, &keys.youtube).await;
+    let detected = platform::classify(Path::new(&path));
+    // An emulator is not a game: looking it up would return a random title.
+    let is_emulator = detected.kind == KIND_EMULATOR;
+    let (name, rawg, yt_id, yt_query) = if is_emulator {
+        (clean_filename(&path), None, None, None)
+    } else {
+        let name = identify_game(&path, &keys.openai, detected.platform).await;
+        let mut meta = fetch_rawg(&name, &keys.rawg).await;
+        if meta.is_none() {
+            meta = fetch_thegamesdb(&name, &keys.thegamesdb).await;
+        }
+        let (yt_id, yt_query) = find_youtube(&name, &keys.youtube).await;
+        (name, meta, yt_id, Some(yt_query))
+    };
     let now = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH).unwrap_or_default().as_millis() as i64;
 
@@ -145,8 +234,10 @@ pub async fn build_game(path: String, keys: &ApiKeys) -> Game {
         release_year: rawg.as_ref().and_then(|r| r.release_year),
         metacritic: rawg.as_ref().and_then(|r| r.metacritic),
         youtube_video_id: yt_id,
-        youtube_search_query: Some(yt_query),
+        youtube_search_query: yt_query,
         platform: rawg.as_ref().and_then(|r| r.platform.clone()),
+        kind: detected.kind.to_string(),
+        emu_platform: detected.platform.map(String::from),
         added_at: now,
         last_played: None,
     }

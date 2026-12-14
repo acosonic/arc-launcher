@@ -12,6 +12,8 @@ export interface Game {
   youtube_video_id: string | null
   youtube_search_query: string | null
   platform: string | null
+  kind: 'native' | 'rom' | 'emulator'
+  emu_platform: string | null
   added_at: number
   last_played: number | null
 }
@@ -19,5 +21,22 @@ export interface Game {
 export interface ApiKeys {
   openai: string
   rawg: string
+  thegamesdb: string
   youtube: string
+}
+
+export interface ScanCandidate {
+  path: string
+  name: string
+  kind: 'native' | 'rom' | 'emulator'
+  platform: string | null
+  likely: boolean
+  size: number
+}
+
+export interface ScanResult {
+  candidates: ScanCandidate[]
+  dirs_scanned: number
+  truncated: boolean
+  cancelled: boolean
 }

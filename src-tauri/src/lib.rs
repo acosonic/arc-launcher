@@ -1,5 +1,7 @@
 mod commands;
 mod metadata;
+mod platform;
+mod scan;
 mod store;
 
 use commands::*;
@@ -7,6 +9,7 @@ use commands::*;
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_dialog::init())
         .invoke_handler(tauri::generate_handler![
             get_games,
             add_game,
@@ -15,6 +18,9 @@ pub fn run() {
             refetch_metadata,
             get_api_keys,
             save_api_keys,
+            scan_for_games,
+            cancel_scan,
+            pick_folder,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

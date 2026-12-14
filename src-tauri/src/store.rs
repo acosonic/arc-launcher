@@ -18,14 +18,26 @@ pub struct Game {
     pub youtube_video_id: Option<String>,
     pub youtube_search_query: Option<String>,
     pub platform: Option<String>,
+    /// "native", "rom" (runs in an emulator) or "emulator".
+    #[serde(default = "default_kind")]
+    pub kind: String,
+    /// Emulated system, for ROMs and emulators.
+    #[serde(default)]
+    pub emu_platform: Option<String>,
     pub added_at: i64,
     pub last_played: Option<i64>,
+}
+
+fn default_kind() -> String {
+    "native".into()
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
 pub struct ApiKeys {
     pub openai: String,
     pub rawg: String,
+    #[serde(default)]
+    pub thegamesdb: String,
     pub youtube: String,
 }
 
