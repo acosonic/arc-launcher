@@ -1,9 +1,12 @@
 <script lang="ts">
-  import { onMount } from 'svelte'
+  import { onMount, tick } from 'svelte'
   import { listen } from '@tauri-apps/api/event'
   import { api } from './lib/tauri'
   import { loadTheme, templateErrors } from './lib/theme'
   import { applyFilters, counted } from './lib/filter'
+  import { initNavigation, onBack, focusDefault, focusElement, padConnected, inputMode } from './lib/nav'
+  import { toggleFavorite } from './lib/tpl/view'
+  import PadHints from './lib/components/PadHints.svelte'
   import type { Game } from './lib/types'
   import Sidebar from './lib/components/Sidebar.svelte'
   import GameGrid from './lib/components/GameGrid.svelte'
@@ -74,6 +77,58 @@
     done = 0
     setTimeout(() => { if (!adding) addStatus = null }, 3000)
   }
+
+  // ── Keyboard and controller navigation ────────────────────────────────
+  const SECTIONS = ['library', 'favorites', 'scan', 'settings'] as const
+  /** The game whose page was opened last, to put focus back on its card. */
+  let lastOpenedId = ''
+
+  function openGame(game: Game) {
+    lastOpenedId = game.id
+    selectedGame = game
+  }
+
+  /** After the screen changed: move focus to something on the new screen. */
+  async function refocus(preferred?: string) {
+    if ($inputMode !== 'keys') return
+    await tick()
+    const el = preferred ? document.querySelector<HTMLElement>(preferred) : null
+    if (!focusElement(el)) focusDefault()
+  }
+
+  function closeGame() {
+    selectedGame = null
+    refocus(lastOpenedId ? `[data-game-id="${lastOpenedId}"], [data-action="open"][data-id="${lastOpenedId}"]` : undefined)
+  }
+
+  function cycleSection(step: 1 | -1) {
+    const at = view === 'library' ? (favoritesOnly ? 1 : 0) : SECTIONS.indexOf(view)
+    const next = SECTIONS[(at + step + SECTIONS.length) % SECTIONS.length]
+    selectedGame = null
+    favoritesOnly = next === 'favorites'
+    view = next === 'favorites' ? 'library' : next
+    refocus()
+  }
+
+  const gameFor = (id: string | null) => (id ? games.find(g => g.id === id) : selectedGame) ?? null
+
+  onMount(() => {
+    const stopNav = initNavigation({
+      favorite: async id => {
+        const game = gameFor(id)
+        const updated = game && await toggleFavorite(game)
+        if (updated) handleGameUpdate(updated)
+      },
+      play: id => { const game = gameFor(id); if (game) api.launchGame(game.id) },
+      section: cycleSection,
+    })
+    const stopBack = onBack(() => {
+      if (selectedGame) { closeGame(); return true }
+      if (view !== 'library' || favoritesOnly) { view = 'library'; favoritesOnly = false; refocus(); return true }
+      return false
+    })
+    return () => { stopNav(); stopBack() }
+  })
 
   onMount(async () => {
     loadTheme()
@@ -147,7 +202,7 @@
     tags={allTags}
     bind:tagFilter
     hasBack={!!selectedGame}
-    on:back={() => selectedGame = null}
+    on:back={closeGame}
   />
 
   <main class="flex-1 overflow-hidden relative">
@@ -156,7 +211,7 @@
         game={selectedGame}
         folders={allFolders.map(f => f.name)}
         {tagSuggestions}
-        on:back={() => selectedGame = null}
+        on:back={closeGame}
         on:update={e => handleGameUpdate(e.detail)}
         on:delete={e => handleGameDelete(e.detail)}
       />
@@ -165,7 +220,11 @@
     {:else if view === 'settings'}
       <Settings />
     {:else}
-      <GameGrid games={filtered} total={games.length} on:select={e => selectedGame = e.detail} on:update={e => handleGameUpdate(e.detail)} />
+      <GameGrid games={filtered} total={games.length} on:select={e => { openGame(e.detail); refocus('[data-nav-default]') }} on:update={e => handleGameUpdate(e.detail)} />
+    {/if}
+
+    {#if $padConnected}
+      <PadHints inGame={!!selectedGame} />
     {/if}
 
     {#if isDragging}

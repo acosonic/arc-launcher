@@ -8,6 +8,7 @@
   import { component, gameData, toggleFavorite, type TemplateAction } from '../tpl/view'
   export let game: Game
   let hovered = false
+  let focused = false
   let imgError = false
   const emit = createEventDispatcher()
 
@@ -36,6 +37,9 @@
 <!-- svelte-ignore a11y-no-static-element-interactions -->
 <div
   data-ui="game-card"
+  data-game-id={game.id}
+  on:focus={() => focused = true}
+  on:blur={() => focused = false}
   class="cursor-pointer relative rounded-xl overflow-hidden border border-border hover:border-accent/40 transition-all duration-200 hover:scale-[1.02] hover:shadow-xl"
   on:click={() => emit('select', game)}
   on:mouseenter={() => hovered = true}
@@ -51,17 +55,17 @@
       <PlaceholderArt name={game.name} />
     {/if}
 
-    {#if hovered}
+    {#if hovered || focused}
       <div class="absolute inset-0 bg-bg/70 flex items-center justify-center">
-        <button data-ui="card-play" on:click={play}
+        <button data-ui="card-play" tabindex="-1" on:click={play}
           class="w-11 h-11 rounded-full bg-accent hover:bg-accent-h text-on-accent flex items-center justify-center transition-colors shadow-lg">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg>
         </button>
       </div>
     {/if}
 
-    {#if hovered || game.favorite}
-      <button data-ui="card-favorite" data-active={game.favorite} on:click={star}
+    {#if hovered || focused || game.favorite}
+      <button data-ui="card-favorite" tabindex="-1" data-active={game.favorite} on:click={star}
         title={game.favorite ? 'Remove from favorites' : 'Add to favorites'}
         class="absolute bottom-2 right-2 w-7 h-7 rounded-full bg-bg/85 flex items-center justify-center transition-colors {game.favorite ? 'text-yellow-400' : 'text-dim hover:text-yellow-400'}">
         <svg width="14" height="14" viewBox="0 0 24 24" fill={game.favorite ? 'currentColor' : 'none'} stroke="currentColor" stroke-width="2" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>

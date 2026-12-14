@@ -33,5 +33,17 @@ body {
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb { background: var(--scrollbar); border-radius: 3px; }
 
+/* Keyboard and controller navigation: show where focus is. The attribute is
+   set on <html> while arrow keys or a controller are in use and removed when
+   the mouse moves. */
+html[data-input="keys"] :focus {
+  outline: 2px solid var(--accent-hover);
+  outline-offset: 2px;
+  /* A soft halo, so the ring also reads on a button that is accent-coloured itself. */
+  box-shadow: 0 0 0 6px color-mix(in srgb, var(--accent) 35%, transparent);
+}
+html[data-input="keys"] [data-ui="game-card"]:focus { outline-offset: 3px; }
+html[data-input="keys"] { cursor: none; }
+
 /* Theme templates: an image that failed to load is hidden. */
 [data-tpl] img[data-broken] { display: none; }
