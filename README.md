@@ -29,7 +29,7 @@
 - **🧲 Drag & drop** — drop an `.exe`, `.lnk`, `.AppImage` or a ROM anywhere on the window to add it.
 - **🐧 Linux apps** — installed games are picked up from `.desktop` entries (apt, Flatpak, Snap).
 - **⚙️ Advanced launch options** — add custom launch arguments per game (e.g. `--fullscreen`), with a live command preview.
-- **🖌️ Themes** — drop a `.css` file into the themes folder to recolour or completely restyle the app; four examples included.
+- **🖌️ Themes** — drop a `.css` file into the themes folder to recolour or restyle the app, or a folder with Smarty-style `.tpl` templates to rebuild whole views; five examples included.
 - **▶️ YouTube trailers** — embedded player or a search link per game.
 - **🔐 Local-first** — your library and API keys are stored locally and auto-saved; keys are only sent to their own services.
 
@@ -41,7 +41,7 @@
 
 ## 🎨 Themes
 
-A theme is a plain `.css` file in the themes folder. Pick one in **Settings → Theme**; **Open folder** takes you to the files.
+A theme is a `.css` file, or a folder with CSS and templates, in the themes folder. Pick one in **Settings → Theme**; **Open folder** takes you to the files.
 
 | Synthwave (example) | Paper (light) |
 |:---:|:---:|
@@ -50,13 +50,37 @@ A theme is a plain `.css` file in the themes folder. Pick one in **Settings → 
 - Most themes just set a dozen colour variables (`--bg`, `--accent`, `--text`, …).
 - A theme is ordinary CSS loaded after the app's own, so it can change anything else too: fonts, shadows, animation, layout. Stable `data-ui` hooks (`[data-ui="game-card"]`, `[data-ui="sidebar"]`, …) are there so you do not depend on internal class names.
 - Edit a file and switch back to Arc: the change is applied, no restart.
-- Four examples are written to the folder on first start: Nord, Dracula, Paper (light) and Synthwave, the last one a commented tour of what is possible.
+- Examples are written to the folder on first start: Nord, Dracula, Paper (light), Synthwave (a commented tour of what CSS alone can do) and Portal 2005 (templates).
+
+### Templates
+
+A folder theme can also replace the markup of the sidebar, the library, the game card and the game page, with templates in Smarty syntax:
+
+```smarty
+{foreach $games as $game}
+  <tr data-action="open" data-id="{$game.id}">
+    <td>{$game.name|truncate:48}</td>
+    <td>{$game.emu_platform|default:"PC"}</td>
+    <td>{if $game.metacritic >= 75}<b>{$game.metacritic}</b>{else}{$game.metacritic}{/if}</td>
+    <td><button data-action="play" data-id="{$game.id}">Play</button></td>
+  </tr>
+{/foreach}
+```
+
+| Portal 2005: library as a table | Portal 2005: game page |
+|:---:|:---:|
+| ![Portal 2005 library](docs/screenshot-theme-portal.png) | ![Portal 2005 game page](docs/screenshot-theme-portal-game.png) |
+
+- `{$var}`, modifiers, `{if}`, `{foreach}`, `{include}`, `{assign}`; values are HTML-escaped by default.
+- Templates carry no script. Elements act through `data-action` (`play`, `open`, `back`, …) and built-in widgets are placed with `data-slot` (`cover`, `search`, `trailer`, `advanced`).
+- Template output is sanitised (no `<script>`, no `onclick=`, no `javascript:` links, no frames), so a theme cannot run code.
+- A view without a template, or with a broken one, falls back to the built-in view; a broken template shows the file and line of the mistake.
 
 The variables and hooks are listed in [`src-tauri/themes/README.md`](src-tauri/themes/README.md), which is also copied into the themes folder.
 
 Themes folder: `~/.local/share/com.acosonic.arc-launcher/themes` on Linux, `%APPDATA%\com.acosonic.arc-launcher\themes` on Windows.
 
-A theme cannot run code, but it can load images or fonts from the internet. Read a theme you got from someone else before using it.
+A theme cannot run code, but it can load images or fonts from the internet, and a template decides what its buttons do. Read a theme you got from someone else before using it.
 
 ## 📥 Install
 

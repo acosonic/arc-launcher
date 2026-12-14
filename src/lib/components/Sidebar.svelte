@@ -1,5 +1,8 @@
 <script lang="ts">
   import { createEventDispatcher } from 'svelte'
+  import SearchBox from './SearchBox.svelte'
+  import TemplateView from './TemplateView.svelte'
+  import { component, type TemplateAction } from '../tpl/view'
   export let view: 'library' | 'scan' | 'settings'
   export let search: string
   export let genres: string[]
@@ -10,8 +13,22 @@
   export let hasBack: boolean
 
   const emit = createEventDispatcher()
+
+  // Theme template (sidebar.tpl). The search text is left out of its data on
+  // purpose: typing must not re-render the template around the search box.
+  $: data = { view, genres, platforms, genre: genreFilter, platform: platformFilter, game_count: gameCount, has_back: hasBack }
+  const slots = {
+    search: component(SearchBox, () => ({ value: search }), { input: (v: string) => (search = v) }),
+  }
+  function onAction(a: TemplateAction) {
+    if (a.action === 'back') emit('back')
+    else if (a.action === 'view' && a.view) emit('view', a.view)
+    else if (a.action === 'genre') genreFilter = !a.value || a.value === genreFilter ? '' : a.value
+    else if (a.action === 'platform') platformFilter = !a.value || a.value === platformFilter ? '' : a.value
+  }
 </script>
 
+<TemplateView name="sidebar.tpl" {data} {slots} on:action={e => onAction(e.detail)}>
 <aside data-ui="sidebar" class="w-52 flex flex-col bg-surface border-r border-border h-screen py-4 gap-1 shrink-0">
   <div class="px-4 pb-3 flex items-center gap-2 select-none" data-tauri-drag-region>
     <div data-ui="logo" class="w-7 h-7 rounded-lg bg-accent text-on-accent flex items-center justify-center">
@@ -95,3 +112,4 @@
     <p class="text-xs text-muted">Drop a game or ROM to add</p>
   </div>
 </aside>
+</TemplateView>

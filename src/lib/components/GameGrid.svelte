@@ -2,10 +2,30 @@
   import { createEventDispatcher } from 'svelte'
   import type { Game } from '../types'
   import GameCard from './GameCard.svelte'
+  import Cover from './Cover.svelte'
+  import TemplateView from './TemplateView.svelte'
+  import { api } from '../tauri'
+  import { component, gameData, type TemplateAction } from '../tpl/view'
   export let games: Game[]
+  /** Number of games in the whole library, before search and filters. */
+  export let total = games.length
   const emit = createEventDispatcher()
+
+  // Theme template (library.tpl).
+  const find = (id?: string) => games.find(g => g.id === id)
+  $: data = { games: games.map(gameData), count: games.length, total }
+  $: slots = {
+    cover: component(Cover, el => { const game = find(el.dataset.id); return game ? { game } : null }),
+  }
+  function onAction(a: TemplateAction) {
+    const game = find(a.id)
+    if (!game) return
+    if (a.action === 'play') api.launchGame(game.id)
+    else if (a.action === 'open') emit('select', game)
+  }
 </script>
 
+<TemplateView name="library.tpl" {data} {slots} on:action={e => onAction(e.detail)}>
 <div data-ui="game-grid" class="h-full overflow-y-auto p-6">
   {#if !games.length}
     <div class="h-full flex flex-col items-center justify-center text-center gap-4">
@@ -25,3 +45,4 @@
     </div>
   {/if}
 </div>
+</TemplateView>

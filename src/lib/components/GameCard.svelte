@@ -3,6 +3,9 @@
   import { api } from '../tauri'
   import type { Game } from '../types'
   import PlaceholderArt from './PlaceholderArt.svelte'
+  import Cover from './Cover.svelte'
+  import TemplateView from './TemplateView.svelte'
+  import { component, gameData, type TemplateAction } from '../tpl/view'
   export let game: Game
   let hovered = false
   let imgError = false
@@ -12,8 +15,17 @@
     e.stopPropagation()
     await api.launchGame(game.id)
   }
+
+  // Theme template (game-card.tpl).
+  $: data = { game: gameData(game) }
+  $: slots = { cover: component(Cover, () => ({ game })) }
+  function onAction(a: TemplateAction) {
+    if (a.action === 'play') api.launchGame(game.id)
+    else if (a.action === 'open') emit('select', game)
+  }
 </script>
 
+<TemplateView name="game-card.tpl" {data} {slots} key={game.id} on:action={e => onAction(e.detail)}>
 <!-- svelte-ignore a11y-no-static-element-interactions -->
 <div
   data-ui="game-card"
@@ -63,3 +75,4 @@
     {/if}
   </div>
 </div>
+</TemplateView>

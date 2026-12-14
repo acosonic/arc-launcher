@@ -31,6 +31,8 @@ export interface Theme {
   name: string
   description: string | null
   css: string
+  /** Template source by file name; only folder themes have any. */
+  templates: Record<string, string>
 }
 
 export interface ThemeState {

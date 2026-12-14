@@ -108,7 +108,7 @@
     </div>
 
     <h2 class="text-base font-semibold mt-10 mb-1">Theme</h2>
-    <p class="text-sm text-dim mb-4">Themes are CSS files in the themes folder. Add your own or edit the examples; changes apply when you come back to this window.</p>
+    <p class="text-sm text-dim mb-4">Themes are CSS files, or folders with CSS and templates, in the themes folder. Add your own or edit the examples; changes apply when you come back to this window.</p>
     <div class="flex flex-col gap-1.5">
       <div class="flex gap-2">
         <select id="theme" bind:value={activeTheme} on:change={chooseTheme}
