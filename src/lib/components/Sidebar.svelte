@@ -1,6 +1,7 @@
 <script lang="ts">
   import { createEventDispatcher } from 'svelte'
   import SearchBox from './SearchBox.svelte'
+  import { platform } from '../platform'
   import logo from '../../assets/arc-logo.svg'
   import TemplateView from './TemplateView.svelte'
   import { component, type TemplateAction } from '../tpl/view'
@@ -171,8 +172,10 @@
     </div>
   {/if}
 
+  {#if !$platform.mobile}
   <div class="px-4 mt-auto pt-3 border-t border-border">
     <p class="text-xs text-muted">Drop a game or ROM to add</p>
   </div>
+  {/if}
 </aside>
 </TemplateView>

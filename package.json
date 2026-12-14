@@ -9,6 +9,7 @@
     "preview": "vite preview",
     "vite:dev": "vite",
     "vite:build": "vite build",
+    "tauri": "tauri",
     "test": "vitest run"
   },
   "devDependencies": {

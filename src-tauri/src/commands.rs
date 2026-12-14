@@ -292,13 +292,25 @@ pub struct PlatformInfo {
     pub folder_dialog: bool,
 }
 
+/// For working on the phone interface from a desktop: a debug build started
+/// with `ARC_SIMULATE_MOBILE` set says it is a phone (no launching, the
+/// in-app folder picker). With the value `denied` it also starts without
+/// access to storage, to show the screen that asks for it.
+fn simulated_mobile() -> Option<String> {
+    if !cfg!(debug_assertions) {
+        return None;
+    }
+    std::env::var("ARC_SIMULATE_MOBILE").ok()
+}
+
 #[tauri::command]
 pub fn platform_info() -> PlatformInfo {
+    let phone = cfg!(mobile) || simulated_mobile().is_some();
     PlatformInfo {
         os: std::env::consts::OS,
-        mobile: cfg!(mobile),
-        can_launch: cfg!(desktop),
-        folder_dialog: cfg!(desktop),
+        mobile: phone,
+        can_launch: !phone,
+        folder_dialog: !phone,
     }
 }
 
@@ -325,8 +337,22 @@ fn storage(app: &AppHandle, request: bool) -> StorageAccess {
 /// Everywhere but Android, files are read with the user's own rights and
 /// there is nothing to ask for.
 #[cfg(not(target_os = "android"))]
-fn storage(_app: &AppHandle, _request: bool) -> StorageAccess {
-    StorageAccess { granted: true, roots: Vec::new(), error: None }
+fn storage(app: &AppHandle, request: bool) -> StorageAccess {
+    use std::sync::atomic::{AtomicBool, Ordering};
+    static ASKED: AtomicBool = AtomicBool::new(false);
+    let Some(mode) = simulated_mobile() else {
+        return StorageAccess { granted: true, roots: Vec::new(), error: None };
+    };
+    // Simulated phone: the home folder stands in for internal storage.
+    if request {
+        ASKED.store(true, Ordering::Relaxed);
+    }
+    let home = app.path().home_dir().ok().map(|h| h.to_string_lossy().into_owned());
+    StorageAccess {
+        granted: mode != "denied" || ASKED.load(Ordering::Relaxed),
+        roots: home.into_iter().collect(),
+        error: None,
+    }
 }
 
 #[tauri::command]
@@ -344,7 +370,7 @@ pub async fn request_storage_access(app: AppHandle) -> StorageAccess {
 
 /// Where a scan of "everything" looks.
 fn system_roots(app: &AppHandle) -> Vec<PathBuf> {
-    if cfg!(target_os = "android") {
+    if cfg!(target_os = "android") || simulated_mobile().is_some() {
         return storage(app, false).roots.into_iter().map(PathBuf::from).collect();
     }
     scan::system_roots(app.path().home_dir().ok())

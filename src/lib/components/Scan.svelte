@@ -118,7 +118,7 @@
   $: selectedCount = selected.size
 </script>
 
-<div data-ui="scan" class="h-full flex flex-col p-4 md:p-8 gap-4 md:gap-5">
+<div data-ui="scan" class="h-full flex flex-col p-4 md:p-8 gap-4 md:gap-5 overflow-y-auto">
   <div>
     <h1 class="text-xl font-bold mb-1">Scan for games</h1>
     <p class="text-sm text-dim">Finds executables, ROMs / disc images and emulators. Nothing is added until you confirm.</p>
@@ -192,7 +192,7 @@
     </div>
 
     {#if result.candidates.length}
-      <div class="flex-1 min-h-0 overflow-y-auto rounded-xl border border-border bg-surface divide-y divide-border">
+      <div class="flex-1 min-h-[16rem] overflow-y-auto rounded-xl border border-border bg-surface divide-y divide-border">
         {#each visible.slice(0, SHOWN) as c (c.path)}
           <label class="flex items-center gap-3 px-4 py-2 cursor-pointer hover:bg-border/40 transition-colors">
             <input type="checkbox" checked={selected.has(c.path)} on:change={() => toggle(c.path)} class="accent-accent" />
@@ -217,7 +217,7 @@
 
       <div class="flex items-center gap-3">
         <button on:click={addSelected} disabled={!selectedCount || busy}
-          class="bg-accent hover:bg-accent-h text-on-accent px-5 py-2.5 rounded-lg text-sm font-medium transition-colors disabled:opacity-50">
+          class="bg-accent hover:bg-accent-h text-on-accent px-5 py-2.5 rounded-lg text-sm font-medium transition-colors disabled:opacity-50 whitespace-nowrap">
           Add {selectedCount} selected
         </button>
         {#if busy}

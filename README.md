@@ -95,6 +95,7 @@ Grab a package from the [**latest release**](https://github.com/acosonic/arc-lau
 |---|---|---|
 | Windows 10 / 11 | `-setup.exe` or `.msi` | Run it. Not code-signed, so SmartScreen warns: **More info → Run anyway** |
 | macOS (Apple Silicon and Intel) | `.dmg` | Open it and drag the app to Applications. Not notarised, so the first launch needs **right-click → Open** |
+| Android 7+ (64-bit ARM) | `.apk` | Open it on the device and allow the install. **Library, scan and metadata only: it does not start games yet.** See [docs/ANDROID.md](docs/ANDROID.md) |
 | Debian / Ubuntu | `.deb` | `sudo dpkg -i "Arc Launcher_*_amd64.deb"` |
 | Fedora / RHEL | `.rpm` | `sudo rpm -i "Arc Launcher-*.x86_64.rpm"` |
 | Arch | `.tar.gz` | via the included `PKGBUILD` |
