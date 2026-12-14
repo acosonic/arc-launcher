@@ -1,0 +1,82 @@
+name: macOS build
+
+# Builds a universal (Apple Silicon + Intel) .dmg.
+#  - pull requests: build only, the .dmg is kept as a workflow artifact
+#  - version tags (v*): build and attach the .dmg to that release
+#  - manual run: build and attach to the release named in the "tag" input
+#
+# The app is ad-hoc signed, not notarised: Apple Silicon refuses to run
+# unsigned code at all, and ad-hoc signing needs no Apple account. Gatekeeper
+# still warns on first launch (see README).
+on:
+  pull_request:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to attach the .dmg to (e.g. v1.3.1)
+        required: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: macos-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin,x86_64-apple-darwin
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - name: Run tests
+        run: |
+          npm test
+          cargo test --manifest-path src-tauri/Cargo.toml
+
+      - name: Build universal .dmg
+        env:
+          APPLE_SIGNING_IDENTITY: '-'
+        run: npm run build -- --target universal-apple-darwin
+
+      - name: Check the app bundle
+        run: |
+          APP="$(ls -d src-tauri/target/universal-apple-darwin/release/bundle/macos/*.app | head -1)"
+          lipo -archs "$APP/Contents/MacOS/"* 
+          codesign --verify --deep --strict --verbose=2 "$APP"
+          codesign -dv "$APP" 2>&1 | grep -E 'Signature|Identifier|Format'
+
+      - name: Keep the .dmg as a workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: arc-launcher-macos
+          if-no-files-found: error
+          path: src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.dmg
+
+      - name: Attach the .dmg to the release
+        if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.inputs.tag || github.ref_name }}
+        run: |
+          gh release upload "$TAG" \
+            src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.dmg \
+            --clobber --repo "$GITHUB_REPOSITORY"
