@@ -1,56 +1,112 @@
-# Arc Launcher
+<div align="center">
+
+# 🎮 Arc Launcher
+
+### A fast, minimal game launcher for your PC games, ROMs and emulators.
+
+[![Release](https://img.shields.io/github/v/release/acosonic/arc-launcher?color=6c63ff&label=release)](https://github.com/acosonic/arc-launcher/releases)
+[![Downloads](https://img.shields.io/github/downloads/acosonic/arc-launcher/total?color=6c63ff)](https://github.com/acosonic/arc-launcher/releases)
+![Platform](https://img.shields.io/badge/platform-Linux%20%7C%20Windows%20%7C%20macOS-555)
+![Tauri](https://img.shields.io/badge/Tauri-2-FFC131?logo=tauri&logoColor=white)
+![Svelte](https://img.shields.io/badge/Svelte-4-FF3E00?logo=svelte&logoColor=white)
+![Rust](https://img.shields.io/badge/Rust-%23000?logo=rust&logoColor=white)
+![Built with AI](https://img.shields.io/badge/built%20with-AI%20%F0%9F%A4%96-8A2BE2)
+
+~10 MB binary. No Electron, no Chromium, no web server — a native app using the system WebView.
 
 ![Arc Launcher library](docs/screenshot-library.png)
 
-A fast, minimal game launcher built with Tauri 2 + Svelte 4 + Rust.  
-~10 MB binary. No Electron, no Chromium — native WebView only.
+</div>
 
-## Features
+---
 
-- **Drag & drop** `.exe` or `.lnk` files anywhere on the window to add a game
-- **Scan** a folder or the whole system for executables, ROMs and emulators, then pick what to add
-- **Emulated platform** — ROMs / disc images and emulators are tagged with their system (SNES, PS2, GameCube…), with a sidebar filter
-- **AI identification** — GPT-4o reads the filename and finds the correct game title
-- **RAWG metadata** — cover art, background, screenshots, description, genres, Metacritic score
-- **YouTube trailers** — embedded player or search link per game
-- **Game page** — full-screen art background, screenshot strip with lightbox, play/refresh/remove
-- **Genre filter** + search in sidebar
-- **Keys stored locally** — never committed, only sent to their respective APIs
+## ✨ Features
 
-## Setup
+- **🔎 Scan for games** — point it at a folder or scan the whole system; it finds executables, ROMs / disc images and emulators and lets you pick what to add. Nothing is imported until you confirm.
+- **🕹️ Emulator & platform detection** — ROMs and disc images are tagged with their system (SNES, Nintendo 64, PlayStation, PS2, GameCube, Dreamcast, …) by extension, folder name or disc header, with a sidebar filter. Emulators (PCSX2, Dolphin, RetroArch, …) are recognised too.
+- **🖼️ Rich metadata** — cover art, background, screenshots, description, genres and Metacritic from **RAWG**, with **TheGamesDB** as a fallback (great for retro titles).
+- **🎨 Generic cover art** — games without an image get a clean, deterministic placeholder (colour from the title + gamepad watermark) instead of a blank box.
+- **🧲 Drag & drop** — drop an `.exe`, `.lnk`, `.AppImage` or a ROM anywhere on the window to add it.
+- **🐧 Linux apps** — installed games are picked up from `.desktop` entries (apt, Flatpak, Snap).
+- **⚙️ Advanced launch options** — add custom launch arguments per game (e.g. `--fullscreen`), with a live command preview.
+- **▶️ YouTube trailers** — embedded player or a search link per game.
+- **🔐 Local-first** — your library and API keys are stored locally and auto-saved; keys are only sent to their own services.
 
-```
+## 📸 Screenshots
+
+| Game page | Scan |
+|---|---|
+| ![Game page](docs/screenshot-game.png) | ![Scan](docs/screenshot-scan.png) |
+
+## 📥 Install
+
+Grab a package from the [**latest release**](https://github.com/acosonic/arc-launcher/releases/latest):
+
+| Distro | File | Install |
+|---|---|---|
+| Debian / Ubuntu | `.deb` | `sudo dpkg -i "Arc Launcher_*_amd64.deb"` |
+| Fedora / RHEL | `.rpm` | `sudo rpm -i "Arc Launcher-*.x86_64.rpm"` |
+| Arch | `.tar.gz` | via the included `PKGBUILD` |
+| Any distro | `.AppImage` | `chmod +x *.AppImage && ./*.AppImage` |
+
+Then launch **Arc Launcher** from your app menu or run `arc-launcher`.
+
+> The `.deb` / `.rpm` / pacman packages are ~6 MB because they use the system **WebKitGTK**. The AppImage is larger because it bundles its own WebView for portability.
+
+## 🔑 Setup (metadata)
+
+Open **Settings** (gear icon) and add at least one metadata key — they save automatically:
+
+- **RAWG** — free at [rawg.io/apidocs](https://rawg.io/apidocs)
+- **TheGamesDB** — free at [thegamesdb.net](https://thegamesdb.net) (used as a fallback; strong for retro / emulated platforms)
+- **OpenAI** *(optional)* — identifies the game title from an executable's filename
+- **YouTube Data API v3** *(optional)* — enables embedded trailers
+
+## 🛠️ Build from source
+
+Requires [Rust](https://rustup.rs), Node.js, and the Tauri Linux dependencies (`libwebkit2gtk-4.1-dev`, `librsvg2-dev`, `libayatana-appindicator3-dev`, `libxdo-dev`, `build-essential`).
+
+```bash
 npm install
+npm run dev     # run in development
+npm run build   # produce installers in src-tauri/target/release/bundle/
 ```
 
-Add your API keys in Settings (gear icon):
-- **RAWG** (required) — free at [rawg.io/apidocs](https://rawg.io/apidocs)
-- **OpenAI** (required for AI name detection) — [platform.openai.com](https://platform.openai.com)
-- **YouTube Data API v3** (optional, for embedded trailers) — Google Cloud Console
+Run the Rust tests with `cd src-tauri && cargo test`.
 
-## Run (dev)
-
-```
-npm run dev
-```
-
-## Build (release)
-
-```
-npm run build
-```
-
-Outputs installer to `src-tauri/target/release/bundle/`.
-
-## Stack
+## 🧱 Tech stack
 
 | Layer | Choice |
 |---|---|
 | Framework | Tauri 2 |
-| UI | Svelte 4 + TypeScript |
-| Styling | Tailwind CSS |
+| UI | Svelte 4 + TypeScript + Tailwind CSS |
 | Backend | Rust (tokio, reqwest, serde) |
-| Storage | JSON file in AppData |
-| AI | OpenAI GPT-4o |
+| Storage | JSON file in the app data dir |
 | Metadata | RAWG API, TheGamesDB (fallback) |
-| Video | YouTube Data API v3 |
+| AI (optional) | OpenAI for name detection |
+
+## 🤝 Contributing
+
+Contributions are welcome!
+
+1. **Fork** the repo and create a branch: `git checkout -b feature/my-change`
+2. Make your change. Keep the backend covered by tests (`cargo test`) and run `npx svelte-check` for the frontend.
+3. Commit with a clear message and open a **pull request** against `master`.
+
+Good first contributions: more emulator signatures and ROM extensions in `src-tauri/src/platform.rs`, additional metadata sources, Windows/macOS packaging, or UI polish. Found a bug or have an idea? [Open an issue](https://github.com/acosonic/arc-launcher/issues).
+
+## 🤖 Built with AI
+
+**Arc Launcher was designed and written almost entirely by AI** — specifically Anthropic's Claude, driving [Claude Code](https://claude.com/claude-code). A human set the direction ("a fast, minimal, server-less game launcher that scans for games and emulators"), reviewed the results and steered; the AI wrote the Rust backend, the Svelte UI, the scanner and platform-detection logic, the tests, and this README, and produced the releases.
+
+**Why build it this way?**
+
+- **It's an honest experiment.** The project is a real, working demonstration of how far AI-assisted development goes on a non-trivial desktop app — not a toy snippet, but a full launcher with a Rust backend, native packaging and tests.
+- **Transparency.** Plenty of software is now written with heavy AI help without saying so. This project says so plainly, so you know exactly what you're looking at.
+- **Speed over ceremony.** The whole thing — scanning, emulator detection, two metadata providers, placeholder art, launch options and signed packages — came together in a single focused session.
+
+If that makes you want to read every line before you run it: good, please do. The source is here for exactly that.
+
+## 📄 License
+
+No license has been chosen yet. If you'd like to use or redistribute Arc Launcher, please [open an issue](https://github.com/acosonic/arc-launcher/issues) and one will be added.
