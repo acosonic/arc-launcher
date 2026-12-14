@@ -1,0 +1,219 @@
+/*
+ * @name Portal 2005 (templates example)
+ * @description A folder theme: Smarty templates turn the library into a table, the way web portals looked in 2005.
+ *
+ * A folder theme is theme.css plus .tpl templates. The templates replace the
+ * markup of a whole view; this file styles what they produce. Views without
+ * a template (Scan, Settings) keep the built-in markup and only pick up the
+ * colours below. See README.md in the themes folder.
+ */
+
+/* Colours for the built-in views and widgets. */
+:root {
+  --bg:           #e4e9ef;
+  --surface:      #ffffff;
+  --border:       #a9b8c8;
+  --accent:       #2b5c9e;
+  --accent-hover: #c4501b;
+  --text:         #1d2733;
+  --text-bright:  #000000;
+  --dim:          #46566a;
+  --muted:        #7b8a9c;
+  --on-accent:    #ffffff;
+  --scrollbar:    #a9b8c8;
+  --font:         Verdana, Tahoma, 'DejaVu Sans', sans-serif;
+}
+
+/* ── Sidebar (sidebar.tpl) ────────────────────────────────────────────── */
+.p-side {
+  width: 210px;
+  flex-shrink: 0;
+  height: 100vh;
+  overflow-y: auto;
+  padding: 8px;
+  background: #d5dde7;
+  border-right: 1px solid #8fa0b3;
+  font-size: 11px;
+}
+
+.p-logo {
+  font: bold 22px Georgia, 'Times New Roman', serif;
+  color: #2b5c9e;
+  padding: 6px 4px 12px;
+  text-shadow: 1px 1px 0 #fff;
+}
+.p-logo span { color: #c4501b; font-style: italic; }
+
+.p-block {
+  background: #fff;
+  border: 1px solid #8fa0b3;
+  margin-bottom: 8px;
+}
+.p-block-title {
+  background: linear-gradient(#5f8ac4, #2b5c9e);
+  color: #fff;
+  font-weight: bold;
+  font-size: 11px;
+  padding: 4px 8px;
+  border-bottom: 1px solid #1f4677;
+}
+.p-block-body { padding: 8px; }
+
+.p-menu { list-style: none; }
+.p-menu li {
+  padding: 3px 8px 3px 20px;
+  border-bottom: 1px dotted #c3ceda;
+  position: relative;
+}
+.p-menu li:last-child { border-bottom: 0; }
+.p-menu li::before {
+  content: '\00bb';
+  position: absolute;
+  left: 8px;
+  color: #c4501b;
+  font-weight: bold;
+}
+
+/* Links, 2005 style. */
+.p-side a, .p-main a {
+  color: #2b5c9e;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.p-side a:hover, .p-main a:hover { color: #c4501b; }
+.p-menu a.on { color: #000; font-weight: bold; text-decoration: none; }
+
+.p-side-foot { color: #5b6b7e; padding: 4px; font-size: 10px; }
+
+/* The built-in search box, placed with data-slot="search". */
+.p-side [data-slot="search"] input {
+  border-radius: 0;
+  border: 1px solid #7f8fa3;
+  border-top-color: #56657a;
+  background: #fff;
+  font-size: 11px;
+  padding: 3px 5px;
+}
+
+/* ── Main column (library.tpl, game-page.tpl) ─────────────────────────── */
+.p-main {
+  height: 100%;
+  overflow-y: auto;
+  padding: 12px 18px 30px;
+  font-size: 11px;
+  line-height: 1.5;
+  user-select: text;
+}
+.p-crumbs { color: #5b6b7e; margin-bottom: 8px; }
+.p-main h1 {
+  font: bold 18px Georgia, 'Times New Roman', serif;
+  color: #2b5c9e;
+  border-bottom: 2px solid #c4501b;
+  padding-bottom: 4px;
+  margin-bottom: 12px;
+}
+.p-note {
+  background: #fffbe0;
+  border: 1px solid #d8c66a;
+  padding: 10px 12px;
+}
+.p-foot { color: #5b6b7e; margin-top: 8px; }
+
+.p-table {
+  width: 100%;
+  border-collapse: collapse;
+  background: #fff;
+  border: 1px solid #8fa0b3;
+}
+.p-table th {
+  background: linear-gradient(#5f8ac4, #2b5c9e);
+  color: #fff;
+  text-align: left;
+  padding: 5px 8px;
+  border-right: 1px solid #1f4677;
+  white-space: nowrap;
+}
+.p-table td {
+  padding: 4px 8px;
+  border-right: 1px solid #dde4ec;
+  vertical-align: middle;
+}
+.p-table tr.odd td  { background: #f3f6fa; }
+.p-table tr.even td { background: #ffffff; }
+.p-table tr[data-action] { cursor: pointer; }
+.p-table tr[data-action]:hover td,
+.p-table tr[data-action]:focus td { background: #fff3c4; outline: none; }
+.p-right { text-align: right; }
+.p-label { width: 110px; font-weight: bold; color: #46566a; }
+.p-table code { font: 11px 'DejaVu Sans Mono', Consolas, monospace; word-break: break-all; }
+
+/* Small cover in a table row. The built-in cover fills whatever box it gets. */
+.p-thumb { width: 38px; padding: 2px 4px !important; }
+.p-thumb [data-slot="cover"] {
+  width: 30px;
+  height: 42px;
+  overflow: hidden;
+  border: 1px solid #7f8fa3;
+}
+.p-thumb [data-slot="cover"] span { font-size: 11px; }
+.p-thumb [data-slot="cover"] svg { display: none; }
+
+.p-tag {
+  font-size: 9px;
+  text-transform: uppercase;
+  background: #e2e9f2;
+  border: 1px solid #a9b8c8;
+  color: #46566a;
+  padding: 0 4px;
+  margin-left: 4px;
+}
+
+.p-score {
+  display: inline-block;
+  min-width: 26px;
+  text-align: center;
+  font-weight: bold;
+  color: #fff;
+  padding: 0 4px;
+}
+.p-score.good  { background: #3d8b3d; }
+.p-score.mixed { background: #c79a1a; }
+.p-score.bad   { background: #b33a3a; }
+
+/* Bevelled buttons. */
+.p-btn {
+  font: 11px Verdana, Tahoma, sans-serif;
+  color: #1d2733;
+  padding: 2px 10px;
+  background: linear-gradient(#ffffff, #d5dde7);
+  border: 1px solid;
+  border-color: #c3ceda #56657a #56657a #c3ceda;
+  cursor: pointer;
+}
+.p-btn:hover { background: linear-gradient(#ffffff, #fbe3a0); }
+.p-btn:active { border-color: #56657a #c3ceda #c3ceda #56657a; }
+.p-btn:disabled { color: #8a97a6; cursor: default; }
+.p-btn-main { font-weight: bold; color: #1f4677; }
+.p-buttons { margin: 10px 0; display: flex; gap: 6px; flex-wrap: wrap; }
+
+/* ── Game page ────────────────────────────────────────────────────────── */
+.p-columns { display: flex; gap: 14px; margin-bottom: 12px; }
+.p-grow { flex: 1; min-width: 0; }
+.p-coverbox {
+  width: 170px;
+  height: 240px;
+  flex-shrink: 0;
+  overflow: hidden;
+  background: #fff;
+  border: 1px solid #8fa0b3;
+  padding: 3px;
+}
+.p-shots { display: flex; gap: 6px; overflow-x: auto; }
+.p-shots img {
+  height: 110px;
+  border: 1px solid #8fa0b3;
+  padding: 2px;
+  background: #fff;
+  cursor: zoom-in;
+}
+.p-shots img:hover { border-color: #c4501b; }

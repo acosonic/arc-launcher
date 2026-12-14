@@ -2,7 +2,7 @@
   import { onMount } from 'svelte'
   import { listen } from '@tauri-apps/api/event'
   import { api } from './lib/tauri'
-  import { loadTheme } from './lib/theme'
+  import { loadTheme, templateErrors } from './lib/theme'
   import type { Game } from './lib/types'
   import Sidebar from './lib/components/Sidebar.svelte'
   import GameGrid from './lib/components/GameGrid.svelte'
@@ -135,11 +135,20 @@
     {:else if view === 'settings'}
       <Settings />
     {:else}
-      <GameGrid games={filtered} on:select={e => selectedGame = e.detail} />
+      <GameGrid games={filtered} total={games.length} on:select={e => selectedGame = e.detail} />
     {/if}
 
     {#if isDragging}
       <DropOverlay />
+    {/if}
+
+    {#if Object.keys($templateErrors).length}
+      <div data-ui="template-errors" class="absolute z-30 top-4 right-4 max-w-md bg-red-900/90 border border-red-700 text-white rounded-lg px-4 py-3 text-xs shadow-xl select-text">
+        <p class="font-semibold mb-1">Theme template problem — showing the built-in view instead</p>
+        {#each Object.values($templateErrors) as message}
+          <p class="font-mono break-words">{message}</p>
+        {/each}
+      </div>
     {/if}
 
     {#if addStatus}

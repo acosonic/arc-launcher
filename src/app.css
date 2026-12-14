@@ -32,3 +32,6 @@ body {
 ::-webkit-scrollbar { width: 5px; height: 5px; }
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb { background: var(--scrollbar); border-radius: 3px; }
+
+/* Theme templates: an image that failed to load is hidden. */
+[data-tpl] img[data-broken] { display: none; }
