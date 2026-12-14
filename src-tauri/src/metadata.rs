@@ -238,6 +238,7 @@ pub async fn build_game(path: String, keys: &ApiKeys) -> Game {
         platform: rawg.as_ref().and_then(|r| r.platform.clone()),
         kind: detected.kind.to_string(),
         emu_platform: detected.platform.map(String::from),
+        launch_args: None,
         added_at: now,
         last_played: None,
     }

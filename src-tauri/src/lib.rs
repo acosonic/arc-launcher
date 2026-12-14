@@ -18,6 +18,7 @@ pub fn run() {
             refetch_metadata,
             get_api_keys,
             save_api_keys,
+            set_launch_args,
             scan_for_games,
             cancel_scan,
             pick_folder,

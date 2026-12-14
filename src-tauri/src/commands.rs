@@ -18,19 +18,69 @@ pub struct GameResult {
 /// Starts a game: a real executable is spawned directly; a launch command
 /// from a .desktop entry (which may carry arguments) runs through the shell;
 /// ROMs, .lnk and .app are handed to the program the OS associates with them.
-fn launch_path(app: &AppHandle, kind: &str, path: &str) -> bool {
+/// Builds a `sh -c` line for a launch command plus optional extra args.
+/// The path is quoted when it is a real file (e.g. a ROM that may contain
+/// spaces), but left bare when it is already a command (a .desktop Exec).
+fn shell_line(path: &str, args: &str, quote_path: bool) -> String {
+    let head = if quote_path { format!("\"{}\"", path) } else { path.to_string() };
+    if args.is_empty() {
+        head
+    } else {
+        format!("{} {}", head, args)
+    }
+}
+
+fn launch_path(app: &AppHandle, kind: &str, path: &str, args: &str) -> bool {
+    let args = args.trim();
     if kind != "rom" {
         if std::path::Path::new(path).exists() {
-            if std::process::Command::new(path).spawn().is_ok() {
+            let mut cmd = std::process::Command::new(path);
+            if !args.is_empty() {
+                cmd.args(args.split_whitespace());
+            }
+            if cmd.spawn().is_ok() {
                 return true;
             }
         } else if cfg!(unix) {
-            if std::process::Command::new("sh").arg("-c").arg(path).spawn().is_ok() {
+            // A launch command (e.g. from a .desktop entry) plus any extra args.
+            let line = shell_line(path, args, false);
+            if std::process::Command::new("sh").arg("-c").arg(&line).spawn().is_ok() {
                 return true;
             }
         }
     }
+    // ROMs with extra args: start the ROM file through the shell with those
+    // args; otherwise hand the ROM to the program the OS associates with it.
+    if kind == "rom" && !args.is_empty() && cfg!(unix) {
+        let line = shell_line(path, args, true);
+        if std::process::Command::new("sh").arg("-c").arg(&line).spawn().is_ok() {
+            return true;
+        }
+    }
     app.opener().open_path(path, None::<&str>).is_ok()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::shell_line;
+
+    #[test]
+    fn builds_launch_lines() {
+        // No args: just the command.
+        assert_eq!(shell_line("supertuxkart", "", false), "supertuxkart");
+        // Native command + args, path left bare.
+        assert_eq!(
+            shell_line("supertuxkart", "--fullscreen --no-vsync", false),
+            "supertuxkart --fullscreen --no-vsync"
+        );
+        // ROM path is quoted (may contain spaces) and carries the args.
+        assert_eq!(
+            shell_line("/roms/Final Fantasy VII.iso", "--flag", true),
+            "\"/roms/Final Fantasy VII.iso\" --flag"
+        );
+        // Quoted path, no args.
+        assert_eq!(shell_line("/roms/x.iso", "", true), "\"/roms/x.iso\"");
+    }
 }
 
 #[tauri::command]
@@ -50,7 +100,8 @@ pub async fn add_game(app: AppHandle, path: String) -> GameResult {
 pub async fn launch_game(app: AppHandle, id: String) -> bool {
     if let Some(mut game) = store::get_game(&app, &id) {
         let path = game.executable_path.clone();
-        if !launch_path(&app, &game.kind, &path) {
+        let args = game.launch_args.clone().unwrap_or_default();
+        if !launch_path(&app, &game.kind, &path, &args) {
             return false;
         }
         game.last_played = Some(
@@ -79,9 +130,27 @@ pub async fn refetch_metadata(app: AppHandle, id: String) -> GameResult {
     };
     let keys = store::get_api_keys(&app);
     let updated = build_game(game.executable_path.clone(), &keys).await;
-    let updated = Game { id: game.id, added_at: game.added_at, ..updated };
+    let updated = Game {
+        id: game.id,
+        added_at: game.added_at,
+        last_played: game.last_played,
+        launch_args: game.launch_args,
+        ..updated
+    };
     store::save_game(&app, updated.clone());
     GameResult { success: true, game: Some(updated), error: None }
+}
+
+/// Sets per-game extra launch arguments (empty string clears them).
+#[tauri::command]
+pub async fn set_launch_args(app: AppHandle, id: String, args: String) -> GameResult {
+    let Some(mut game) = store::get_game(&app, &id) else {
+        return GameResult { success: false, game: None, error: Some("Game not found".into()) };
+    };
+    let trimmed = args.trim();
+    game.launch_args = if trimmed.is_empty() { None } else { Some(trimmed.to_string()) };
+    store::save_game(&app, game.clone());
+    GameResult { success: true, game: Some(game), error: None }
 }
 
 #[tauri::command]
