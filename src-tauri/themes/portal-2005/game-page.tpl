@@ -31,7 +31,7 @@
       </table>
 
       <p class="p-buttons">
-        <button class="p-btn p-btn-main" data-action="play">&#9654; Play</button>
+        <button class="p-btn p-btn-main" data-action="play" data-nav-default>&#9654; Play</button>
         <button class="p-btn" data-action="favorite">{if $game.favorite}&#9733; Favorite{else}&#9734; Add to favorites{/if}</button>
         <button class="p-btn" data-action="refresh" {if $refetching}disabled{/if}>{if $refetching}Fetching&hellip;{else}Refresh metadata{/if}</button>
         <button class="p-btn" data-action="remove">Remove from library</button>

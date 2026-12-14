@@ -187,6 +187,24 @@ reaches it.
 
 A link to a web address (`<a href="https://…">`) opens in the browser.
 
+### Keyboard and controller
+
+The app is navigated with the arrow keys or a game controller as well as the
+mouse, and templates take part in that without extra work, as long as:
+
+- anything clickable that is not a `<button>`, link or form field has
+  `tabindex="0"`, or focus cannot land on it;
+- an element about one game carries `data-id="{$game.id}"` (as the `open`
+  and `play` actions need anyway), so that X (favourite) and Start (play) on
+  a controller know which game is meant;
+- the element that should get focus when the view opens has
+  `data-nav-default`, for example the Play button on the game page.
+
+Focus moves by position on screen: up and down stay inside the sidebar or
+the main area, left and right cross between them. Style the focused element
+with `html[data-input="keys"] :focus { … }`; the attribute is there only
+while keys or a controller are in use.
+
 ### Slots
 
 Some parts are built-in widgets. Place one with an empty element carrying

@@ -33,6 +33,7 @@
 - **⚙️ Advanced launch options** — add custom launch arguments per game (e.g. `--fullscreen`), with a live command preview.
 - **⭐ Favorites, folders and tags** — star the games you play, put a game in a folder, and give it your own tags (co-op, finished, kids…). Filter by any of them in the sidebar; tags combine.
 - **🔍 Search** — finds games by name, genre, tag, folder, system or year, several words at once (`rpg snes`). `Ctrl+F` or `/` jumps to the box.
+- **🎮 Controller and keyboard navigation** — browse with the arrow keys or a gamepad: D-pad or stick to move, A to open, B to go back, X to favorite, Start to play, LB / RB to switch sections. The launcher ignores the controller while a game has the focus.
 - **🖌️ Themes** — drop a `.css` file into the themes folder to recolour or restyle the app, or a folder with Smarty-style `.tpl` templates to rebuild whole views; five examples included.
 - **▶️ YouTube trailers** — embedded player or a search link per game.
 - **🔐 Local-first** — your library and API keys are stored locally and auto-saved; keys are only sent to their own services.
@@ -90,8 +91,10 @@ A theme cannot run code, but it can load images or fonts from the internet, and 
 
 Grab a package from the [**latest release**](https://github.com/acosonic/arc-launcher/releases/latest):
 
-| Distro | File | Install |
+| System | File | Install |
 |---|---|---|
+| Windows 10 / 11 | `-setup.exe` or `.msi` | Run it. Not code-signed, so SmartScreen warns: **More info → Run anyway** |
+| macOS (Apple Silicon and Intel) | `.dmg` | Open it and drag the app to Applications. Not notarised, so the first launch needs **right-click → Open** |
 | Debian / Ubuntu | `.deb` | `sudo dpkg -i "Arc Launcher_*_amd64.deb"` |
 | Fedora / RHEL | `.rpm` | `sudo rpm -i "Arc Launcher-*.x86_64.rpm"` |
 | Arch | `.tar.gz` | via the included `PKGBUILD` |
@@ -99,6 +102,8 @@ Grab a package from the [**latest release**](https://github.com/acosonic/arc-lau
 
 Then launch **Arc Launcher** from your app menu or run `arc-launcher`.
 
+> The Windows and macOS packages are built by GitHub Actions and have not been tested on those systems by a person; reports are welcome.
+>
 > The `.deb` / `.rpm` / pacman packages are ~6 MB because they use the system **WebKitGTK**. The AppImage is larger because it bundles its own WebView for portability.
 
 ## 🔑 Setup (metadata)

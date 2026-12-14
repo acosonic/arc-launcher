@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { createEventDispatcher } from 'svelte'
+  import { createEventDispatcher, onMount } from 'svelte'
+  import { onBack } from '../nav'
   import { api } from '../tauri'
   import type { Game } from '../types'
   import PlaceholderArt from './PlaceholderArt.svelte'
@@ -39,6 +40,13 @@
     organize: component(Organize, () => ({ game, folders, suggestions: tagSuggestions }), { update: (g: Game) => emit('update', g) }),
   }
   let confirmRemove = false
+
+  // Escape / B: close whatever is open on top of the page first.
+  onMount(() => onBack(() => {
+    if (lightbox) { lightbox = null; return true }
+    if (confirmRemove) { confirmRemove = false; return true }
+    return false
+  }))
 
   async function star() {
     const updated = await toggleFavorite(game)
@@ -99,7 +107,7 @@
         </div>
 
         <div class="flex gap-2 mt-1">
-          <button data-ui="play" on:click={() => api.launchGame(game.id)}
+          <button data-ui="play" data-nav-default on:click={() => api.launchGame(game.id)}
             class="flex items-center gap-2 bg-accent hover:bg-accent-h px-5 py-2.5 rounded-lg text-sm font-medium text-on-accent transition-colors">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg>
             Play
@@ -140,8 +148,8 @@
         <h2 class="text-xs font-semibold text-dim uppercase tracking-widest mb-3">Screenshots</h2>
         <div class="flex gap-3 overflow-x-auto pb-2">
           {#each game.screenshots as url, i}
-            <!-- svelte-ignore a11y-no-noninteractive-element-interactions -->
-            <img src={url} alt="Screenshot {i+1}"
+            <!-- svelte-ignore a11y-no-noninteractive-element-interactions a11y-no-noninteractive-tabindex -->
+            <img src={url} alt="Screenshot {i+1}" tabindex="0"
               class="h-36 rounded-lg object-cover cursor-zoom-in shrink-0 border border-border hover:border-accent/40 transition-colors"
               on:click={() => lightbox = url}
               on:keydown={e => e.key === 'Enter' && (lightbox = url)} />
@@ -170,20 +178,19 @@
 </TemplateView>
 
 {#if confirmRemove}
-  <div data-ui="confirm" class="fixed z-40 bottom-6 left-1/2 -translate-x-1/2 bg-surface border border-border rounded-lg px-5 py-3 text-sm shadow-xl flex items-center gap-3">
+  <div data-ui="confirm" data-nav-scope class="fixed z-40 bottom-6 left-1/2 -translate-x-1/2 bg-surface border border-border rounded-lg px-5 py-3 text-sm shadow-xl flex items-center gap-3">
     <span>Remove “{game.name}” from the library?</span>
     <button on:click={() => { confirmRemove = false; emit('delete', game.id) }}
       class="bg-red-700 hover:bg-red-800 text-white px-3 py-1.5 rounded-md text-sm transition-colors">Remove</button>
-    <button on:click={() => confirmRemove = false}
+    <button data-nav-default on:click={() => confirmRemove = false}
       class="bg-bg hover:bg-border border border-border px-3 py-1.5 rounded-md text-sm text-dim hover:text-bright transition-colors">Cancel</button>
   </div>
 {/if}
 
 {#if lightbox}
-  <!-- svelte-ignore a11y-no-static-element-interactions -->
-  <div class="fixed inset-0 z-50 bg-bg/90 flex items-center justify-center cursor-zoom-out"
-    on:click={() => lightbox = null}
-    on:keydown={e => e.key === 'Escape' && (lightbox = null)}>
+  <!-- svelte-ignore a11y-no-static-element-interactions a11y-click-events-have-key-events -->
+  <div data-ui="lightbox" data-nav-scope class="fixed inset-0 z-50 bg-bg/90 flex items-center justify-center cursor-zoom-out"
+    on:click={() => lightbox = null}>
     <img src={lightbox} alt="Screenshot" class="max-w-[90vw] max-h-[90vh] rounded-xl border border-border" />
   </div>
 {/if}
