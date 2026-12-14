@@ -14,6 +14,7 @@ export interface Game {
   platform: string | null
   kind: 'native' | 'rom' | 'emulator'
   emu_platform: string | null
+  launch_args: string | null
   added_at: number
   last_played: number | null
 }

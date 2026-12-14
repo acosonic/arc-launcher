@@ -24,6 +24,9 @@ pub struct Game {
     /// Emulated system, for ROMs and emulators.
     #[serde(default)]
     pub emu_platform: Option<String>,
+    /// Extra arguments appended to the launch command (advanced).
+    #[serde(default)]
+    pub launch_args: Option<String>,
     pub added_at: i64,
     pub last_played: Option<i64>,
 }
