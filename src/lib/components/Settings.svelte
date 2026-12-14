@@ -143,5 +143,7 @@
         <li>Drag any .exe or .lnk onto the launcher window</li>
       </ol>
     </div>
+
+    <p class="mt-6 text-xs text-muted">App icon designed by Codex Astra 6.3.</p>
   </div>
 </div>

@@ -54,7 +54,6 @@ body::after {
 }
 
 [data-ui="logo"] {
-  background: linear-gradient(135deg, var(--accent), var(--neon-cyan));
   animation: synth-pulse 2.4s ease-in-out infinite;
 }
 
@@ -117,6 +116,6 @@ input:focus {
 }
 
 @keyframes synth-pulse {
-  0%, 100% { box-shadow: 0 0 6px var(--accent); }
-  50%      { box-shadow: 0 0 20px var(--neon-cyan); }
+  0%, 100% { filter: drop-shadow(0 0 3px var(--accent)); }
+  50%      { filter: drop-shadow(0 0 9px var(--neon-cyan)); }
 }

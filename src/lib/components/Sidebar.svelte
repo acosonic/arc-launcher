@@ -1,6 +1,7 @@
 <script lang="ts">
   import { createEventDispatcher } from 'svelte'
   import SearchBox from './SearchBox.svelte'
+  import logo from '../../assets/arc-logo.svg'
   import TemplateView from './TemplateView.svelte'
   import { component, type TemplateAction } from '../tpl/view'
   export let view: 'library' | 'scan' | 'settings'
@@ -55,9 +56,7 @@
 <TemplateView name="sidebar.tpl" {data} {slots} on:action={e => onAction(e.detail)}>
 <aside data-ui="sidebar" class="w-52 flex flex-col bg-surface border-r border-border h-screen py-4 gap-1 shrink-0">
   <div class="px-4 pb-3 flex items-center gap-2 select-none" data-tauri-drag-region>
-    <div data-ui="logo" class="w-7 h-7 rounded-lg bg-accent text-on-accent flex items-center justify-center">
-      <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg>
-    </div>
+    <img data-ui="logo" src={logo} alt="" class="w-7 h-7" draggable="false" />
     <span class="font-semibold text-sm tracking-wide">Arc</span>
   </div>
 
