@@ -2,9 +2,11 @@
   import { createEventDispatcher } from 'svelte'
   import { api } from '../tauri'
   import type { Game } from '../types'
+  import PlaceholderArt from './PlaceholderArt.svelte'
   export let game: Game
 
   let lightbox: string | null = null
+  let coverError = false
   let refetching = false
   const emit = createEventDispatcher()
 
@@ -15,6 +17,7 @@
     refetching = false
   }
 
+  $: game, (coverError = false)
   $: ytSrc = game.youtube_video_id
     ? `https://www.youtube.com/embed/${game.youtube_video_id}?rel=0&modestbranding=1`
     : null
@@ -31,11 +34,12 @@
     <!-- Header -->
     <div class="flex gap-8 mb-8">
       <div class="shrink-0">
-        {#if game.cover_url}
-          <img src={game.cover_url} alt={game.name} class="w-44 rounded-xl shadow-2xl border border-border" />
+        {#if game.cover_url && !coverError}
+          <img src={game.cover_url} alt={game.name} class="w-44 rounded-xl shadow-2xl border border-border"
+            on:error={() => coverError = true} />
         {:else}
-          <div class="w-44 h-64 rounded-xl bg-surface border border-border flex items-center justify-center">
-            <span class="text-5xl font-bold text-border">{game.name[0]}</span>
+          <div class="w-44 h-64 rounded-xl overflow-hidden border border-border">
+            <PlaceholderArt name={game.name} big />
           </div>
         {/if}
       </div>
@@ -43,6 +47,11 @@
       <div class="flex-1 flex flex-col justify-end gap-3">
         <h1 class="text-3xl font-bold">{game.name}</h1>
         <div class="flex flex-wrap gap-2">
+          {#if game.emu_platform}
+            <span class="text-xs px-2.5 py-1 rounded-full bg-accent/20 text-accent font-medium">
+              {game.kind === 'emulator' ? 'Emulator for' : 'Emulated'} · {game.emu_platform}
+            </span>
+          {/if}
           {#each game.genres as g}
             <span class="text-xs px-2.5 py-1 rounded-full bg-border text-dim">{g}</span>
           {/each}
@@ -104,6 +113,7 @@
       </div>
     {/if}
 
+    {#if game.kind !== 'emulator'}
     <div>
       <h2 class="text-xs font-semibold text-dim uppercase tracking-widest mb-3">Video</h2>
       {#if ytSrc}
@@ -121,6 +131,7 @@
         </a>
       {/if}
     </div>
+    {/if}
   </div>
 </div>
 

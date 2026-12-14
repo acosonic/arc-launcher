@@ -1,5 +1,5 @@
 import { invoke } from '@tauri-apps/api/core'
-import type { Game, ApiKeys } from './types'
+import type { Game, ApiKeys, ScanResult } from './types'
 
 export const api = {
   getGames: () => invoke<Game[]>('get_games'),
@@ -9,4 +9,7 @@ export const api = {
   refetchMetadata: (id: string) => invoke<{ success: boolean; game?: Game; error?: string }>('refetch_metadata', { id }),
   getApiKeys: () => invoke<ApiKeys>('get_api_keys'),
   saveApiKeys: (keys: ApiKeys) => invoke<boolean>('save_api_keys', { keys }),
+  scanForGames: (path: string | null) => invoke<ScanResult>('scan_for_games', { path }),
+  cancelScan: () => invoke<void>('cancel_scan'),
+  pickFolder: () => invoke<string | null>('pick_folder'),
 }

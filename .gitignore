@@ -6,3 +6,4 @@ dev.log
 .env
 .env.*
 store.json
+src-tauri/gen/
