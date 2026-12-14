@@ -5,7 +5,7 @@
   import PlaceholderArt from './PlaceholderArt.svelte'
   import Cover from './Cover.svelte'
   import TemplateView from './TemplateView.svelte'
-  import { component, gameData, type TemplateAction } from '../tpl/view'
+  import { component, gameData, toggleFavorite, type TemplateAction } from '../tpl/view'
   export let game: Game
   let hovered = false
   let imgError = false
@@ -16,12 +16,19 @@
     await api.launchGame(game.id)
   }
 
+  async function star(e?: MouseEvent) {
+    e?.stopPropagation()
+    const updated = await toggleFavorite(game)
+    if (updated) emit('update', updated)
+  }
+
   // Theme template (game-card.tpl).
   $: data = { game: gameData(game) }
   $: slots = { cover: component(Cover, () => ({ game })) }
   function onAction(a: TemplateAction) {
     if (a.action === 'play') api.launchGame(game.id)
     else if (a.action === 'open') emit('select', game)
+    else if (a.action === 'favorite') star()
   }
 </script>
 
@@ -51,6 +58,14 @@
           <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg>
         </button>
       </div>
+    {/if}
+
+    {#if hovered || game.favorite}
+      <button data-ui="card-favorite" data-active={game.favorite} on:click={star}
+        title={game.favorite ? 'Remove from favorites' : 'Add to favorites'}
+        class="absolute bottom-2 right-2 w-7 h-7 rounded-full bg-bg/85 flex items-center justify-center transition-colors {game.favorite ? 'text-yellow-400' : 'text-dim hover:text-yellow-400'}">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill={game.favorite ? 'currentColor' : 'none'} stroke="currentColor" stroke-width="2" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+      </button>
     {/if}
 
     {#if game.emu_platform}

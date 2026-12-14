@@ -65,6 +65,7 @@ export const modifiers: Record<string, Modifier> = {
     const a = Number(start), b = count == null ? undefined : a + Number(count)
     return Array.isArray(v) ? v.slice(a, b) : str(v).slice(a, b)
   },
+  contains: (v, needle) => (Array.isArray(v) ? v.some(x => str(x) === str(needle)) : str(v).includes(str(needle))),
   round: (v, digits = 0) => Number(Number(v).toFixed(Number(digits))),
   date_format: dateFormat,
   strip_tags: v => str(v).replace(/<[^>]*>/g, ''),

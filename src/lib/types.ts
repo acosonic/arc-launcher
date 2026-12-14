@@ -15,6 +15,11 @@ export interface Game {
   kind: 'native' | 'rom' | 'emulator'
   emu_platform: string | null
   launch_args: string | null
+  favorite: boolean
+  /** The user's folder for this game; at most one. */
+  folder: string | null
+  /** The user's own tags. */
+  tags: string[]
   added_at: number
   last_played: number | null
 }

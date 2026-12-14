@@ -29,6 +29,8 @@
 - **🧲 Drag & drop** — drop an `.exe`, `.lnk`, `.AppImage` or a ROM anywhere on the window to add it.
 - **🐧 Linux apps** — installed games are picked up from `.desktop` entries (apt, Flatpak, Snap).
 - **⚙️ Advanced launch options** — add custom launch arguments per game (e.g. `--fullscreen`), with a live command preview.
+- **⭐ Favorites, folders and tags** — star the games you play, put a game in a folder, and give it your own tags (co-op, finished, kids…). Filter by any of them in the sidebar; tags combine.
+- **🔍 Search** — finds games by name, genre, tag, folder, system or year, several words at once (`rpg snes`). `Ctrl+F` or `/` jumps to the box.
 - **🖌️ Themes** — drop a `.css` file into the themes folder to recolour or restyle the app, or a folder with Smarty-style `.tpl` templates to rebuild whole views; five examples included.
 - **▶️ YouTube trailers** — embedded player or a search link per game.
 - **🔐 Local-first** — your library and API keys are stored locally and auto-saved; keys are only sent to their own services.

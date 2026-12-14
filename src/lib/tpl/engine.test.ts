@@ -42,6 +42,11 @@ describe('modifiers', () => {
     expect(one('{$n|replace:"a":"o"|capitalize|cat:"!"}', { n: 'banana man' })).toBe('Bonono Mon!')
   })
 
+  it('tests membership with contains', () => {
+    const t = '{foreach $all as $t}{if $on|contains:$t}[{$t}]{else}{$t}{/if} {/foreach}'
+    expect(one(t, { all: ['a', 'b', 'c'], on: ['b'] })).toBe('a [b] c ')
+  })
+
   it('formats dates given in seconds or milliseconds', () => {
     const ms = new Date(2024, 2, 5, 14, 7).getTime()
     expect(one('{$t|date_format:"%d.%m.%Y %H:%M"}', { t: ms })).toBe('05.03.2024 14:07')

@@ -27,6 +27,15 @@ pub struct Game {
     /// Extra arguments appended to the launch command (advanced).
     #[serde(default)]
     pub launch_args: Option<String>,
+    /// Marked as a favourite by the user.
+    #[serde(default)]
+    pub favorite: bool,
+    /// The user's folder for this game, if any. A game is in at most one.
+    #[serde(default)]
+    pub folder: Option<String>,
+    /// The user's own tags; unlike genres they survive a metadata refresh.
+    #[serde(default)]
+    pub tags: Vec<String>,
     pub added_at: i64,
     pub last_played: Option<i64>,
 }

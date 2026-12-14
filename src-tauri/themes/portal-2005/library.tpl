@@ -3,8 +3,9 @@
 
   Data:    $games (after search and filters), $count (how many of them),
            $total (games in the whole library)
-  Actions: data-action="open" data-id="{$game.id}"   show the game's page
-           data-action="play" data-id="{$game.id}"   start the game
+  Actions: data-action="open" data-id="{$game.id}"       show the game's page
+           data-action="play" data-id="{$game.id}"       start the game
+           data-action="favorite" data-id="{$game.id}"   mark or unmark as favourite
   Slots:   data-slot="cover" data-id="{$game.id}"    cover image, with placeholder art
 *}
 <div class="p-main">
@@ -17,6 +18,7 @@
     <table class="p-table">
       <tr>
         <th class="p-thumb"></th>
+        <th class="p-star"></th>
         <th>Title</th>
         <th>System</th>
         <th>Genre</th>
@@ -28,7 +30,7 @@
       {foreach $games as $game}
         {include file="game-row.tpl" game=$game odd=$game@iteration % 2}
       {foreachelse}
-        <tr class="odd"><td colspan="8">No games match the search.</td></tr>
+        <tr class="odd"><td colspan="9">No games match the search and filters.</td></tr>
       {/foreach}
     </table>
     <p class="p-foot">Showing {$count} of {$total} {if $total == 1}game{else}games{/if}.</p>

@@ -20,6 +20,8 @@ pub fn run() {
             get_api_keys,
             save_api_keys,
             set_launch_args,
+            set_favorite,
+            set_organization,
             scan_for_games,
             cancel_scan,
             pick_folder,
