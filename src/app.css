@@ -33,6 +33,12 @@ body {
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb { background: var(--scrollbar); border-radius: 3px; }
 
+/* Phones draw the app under the status bar and the gesture bar: keep the
+   interface out from under them. Zero on a desktop. */
+[data-ui="app"] {
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+
 /* Keyboard and controller navigation: show where focus is. The attribute is
    set on <html> while arrow keys or a controller are in use and removed when
    the mouse moves. */

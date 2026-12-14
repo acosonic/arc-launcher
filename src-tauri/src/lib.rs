@@ -1,3 +1,4 @@
+mod browse;
 mod commands;
 mod metadata;
 mod platform;
@@ -7,10 +8,14 @@ mod themes;
 
 use commands::*;
 
+#[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    tauri::Builder::default()
+    let builder = tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
-        .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_dialog::init());
+    #[cfg(target_os = "android")]
+    let builder = builder.plugin(tauri_plugin_arc_android::init());
+    builder
         .invoke_handler(tauri::generate_handler![
             get_games,
             add_game,
@@ -25,6 +30,10 @@ pub fn run() {
             scan_for_games,
             cancel_scan,
             pick_folder,
+            platform_info,
+            storage_access,
+            request_storage_access,
+            list_folders,
             get_themes,
             set_theme,
             open_themes_folder,

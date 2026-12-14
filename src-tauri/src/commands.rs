@@ -1,9 +1,11 @@
 use serde::Serialize;
 use std::path::PathBuf;
 use tauri::{AppHandle, Manager};
+#[cfg(desktop)]
 use tauri_plugin_dialog::DialogExt;
 use tauri_plugin_opener::OpenerExt;
 
+use crate::browse::{self, FolderListing};
 use crate::metadata::build_game;
 use crate::scan::{self, ScanResult};
 use crate::store::{self, ApiKeys, Game};
@@ -99,6 +101,11 @@ pub async fn add_game(app: AppHandle, path: String) -> GameResult {
 
 #[tauri::command]
 pub async fn launch_game(app: AppHandle, id: String) -> bool {
+    // Starting games on a phone or tablet goes through other apps and is
+    // not built yet.
+    if cfg!(mobile) {
+        return false;
+    }
     if let Some(mut game) = store::get_game(&app, &id) {
         let path = game.executable_path.clone();
         let args = game.launch_args.clone().unwrap_or_default();
@@ -239,14 +246,14 @@ pub async fn scan_for_games(app: AppHandle, path: Option<String>) -> Result<Scan
             }
             vec![dir]
         }
-        None => scan::system_roots(app.path().home_dir().ok()),
+        None => system_roots(&app),
     };
     let known = store::get_games(&app)
         .into_iter()
         .map(|g| g.executable_path)
         .collect();
     // Installed-app (.desktop) detection only makes sense for a whole-system scan.
-    let include_desktop = path.is_none() && !cfg!(windows);
+    let include_desktop = path.is_none() && !cfg!(windows) && !cfg!(mobile);
     let home = app.path().home_dir().ok();
     tauri::async_runtime::spawn_blocking(move || scan::scan(roots, known, include_desktop, home))
         .await
@@ -258,12 +265,96 @@ pub async fn cancel_scan() {
     scan::cancel();
 }
 
+/// The system's folder dialog. Not available on mobile, where the app shows
+/// its own picker built on `list_folders`.
 #[tauri::command]
 pub async fn pick_folder(app: AppHandle) -> Option<String> {
-    app.dialog()
-        .file()
-        .blocking_pick_folder()
-        .map(|p| p.to_string())
+    #[cfg(desktop)]
+    {
+        app.dialog().file().blocking_pick_folder().map(|p| p.to_string())
+    }
+    #[cfg(mobile)]
+    {
+        let _ = app;
+        None
+    }
+}
+
+/// What this build can do, so the interface offers only that.
+#[derive(Serialize)]
+pub struct PlatformInfo {
+    /// "linux", "windows", "macos", "android" or "ios".
+    pub os: &'static str,
+    pub mobile: bool,
+    /// False where starting a game is not built yet.
+    pub can_launch: bool,
+    /// False where the app must show its own folder picker.
+    pub folder_dialog: bool,
+}
+
+#[tauri::command]
+pub fn platform_info() -> PlatformInfo {
+    PlatformInfo {
+        os: std::env::consts::OS,
+        mobile: cfg!(mobile),
+        can_launch: cfg!(desktop),
+        folder_dialog: cfg!(desktop),
+    }
+}
+
+/// Whether games on shared storage can be read, and where that storage is.
+#[derive(Serialize, Default)]
+pub struct StorageAccess {
+    pub granted: bool,
+    /// Storage volumes to browse and scan (Android). Empty elsewhere.
+    pub roots: Vec<String>,
+    pub error: Option<String>,
+}
+
+#[cfg(target_os = "android")]
+fn storage(app: &AppHandle, request: bool) -> StorageAccess {
+    use tauri_plugin_arc_android::AndroidExt;
+    let android = app.android();
+    let state = if request { android.request_storage_access() } else { android.storage_state() };
+    match state {
+        Ok(s) => StorageAccess { granted: s.granted, roots: s.roots, error: None },
+        Err(e) => StorageAccess { granted: false, roots: Vec::new(), error: Some(e) },
+    }
+}
+
+/// Everywhere but Android, files are read with the user's own rights and
+/// there is nothing to ask for.
+#[cfg(not(target_os = "android"))]
+fn storage(_app: &AppHandle, _request: bool) -> StorageAccess {
+    StorageAccess { granted: true, roots: Vec::new(), error: None }
+}
+
+#[tauri::command]
+pub async fn storage_access(app: AppHandle) -> StorageAccess {
+    storage(&app, false)
+}
+
+/// Asks the user for access to shared storage. On Android 11 and later this
+/// opens a settings screen and returns at once: call `storage_access` again
+/// when the app is back in front.
+#[tauri::command]
+pub async fn request_storage_access(app: AppHandle) -> StorageAccess {
+    storage(&app, true)
+}
+
+/// Where a scan of "everything" looks.
+fn system_roots(app: &AppHandle) -> Vec<PathBuf> {
+    if cfg!(target_os = "android") {
+        return storage(app, false).roots.into_iter().map(PathBuf::from).collect();
+    }
+    scan::system_roots(app.path().home_dir().ok())
+}
+
+#[tauri::command]
+pub async fn list_folders(path: String) -> Result<FolderListing, String> {
+    tauri::async_runtime::spawn_blocking(move || browse::list(&path))
+        .await
+        .map_err(|e| e.to_string())?
 }
 
 #[derive(Serialize)]
@@ -293,6 +384,10 @@ pub async fn set_theme(app: AppHandle, id: Option<String>) -> bool {
 
 #[tauri::command]
 pub async fn open_themes_folder(app: AppHandle) -> bool {
+    // On mobile the folder is inside the app's private storage.
+    if cfg!(mobile) {
+        return false;
+    }
     let dir = themes::dir(&app);
     app.opener().open_path(dir.to_string_lossy(), None::<&str>).is_ok()
 }

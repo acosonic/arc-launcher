@@ -1,7 +1,9 @@
 <script lang="ts">
-  import { createEventDispatcher } from 'svelte'
+  import { createEventDispatcher, onMount } from 'svelte'
   import { api } from '../tauri'
-  import type { ScanCandidate, ScanResult } from '../types'
+  import { platform } from '../platform'
+  import FolderPicker from './FolderPicker.svelte'
+  import type { ScanCandidate, ScanResult, StorageAccess } from '../types'
 
   /** True while the library is still adding games from an earlier pick. */
   export let busy = false
@@ -17,12 +19,43 @@
   let selected = new Set<string>()
   let filter = ''
 
-  async function browse() {
-    const picked = await api.pickFolder()
-    if (picked) {
-      folder = picked
-      await scan(picked)
+  // Reading games from shared storage needs the user's permission on
+  // Android; elsewhere it is always there.
+  let access: StorageAccess = { granted: true, roots: [], error: null }
+  let asked = false
+  let picking = false
+
+  async function checkAccess() {
+    try { access = await api.storageAccess() } catch (e) { access = { granted: false, roots: [], error: String(e) } }
+  }
+
+  async function askAccess() {
+    asked = true
+    try { access = await api.requestStorageAccess() } catch (e) { access = { granted: false, roots: [], error: String(e) } }
+  }
+
+  onMount(() => {
+    checkAccess()
+    // The permission is given on a system screen: look again on the way back.
+    const again = () => { if (document.visibilityState === 'visible') checkAccess() }
+    document.addEventListener('visibilitychange', again)
+    window.addEventListener('focus', again)
+    return () => {
+      document.removeEventListener('visibilitychange', again)
+      window.removeEventListener('focus', again)
     }
+  })
+
+  async function browse() {
+    if (!$platform.folder_dialog) { picking = true; return }
+    const picked = await api.pickFolder()
+    if (picked) choose(picked)
+  }
+
+  async function choose(path: string) {
+    picking = false
+    folder = path
+    await scan(path)
   }
 
   async function scan(path: string | null) {
@@ -30,7 +63,7 @@
     error = null
     result = null
     filter = ''
-    scannedWhat = path ?? 'the whole system'
+    scannedWhat = path ?? ($platform.mobile ? 'all storage' : 'the whole system')
     try {
       const res = await api.scanForGames(path)
       result = res
@@ -85,16 +118,32 @@
   $: selectedCount = selected.size
 </script>
 
-<div data-ui="scan" class="h-full flex flex-col p-8 gap-5">
+<div data-ui="scan" class="h-full flex flex-col p-4 md:p-8 gap-4 md:gap-5">
   <div>
     <h1 class="text-xl font-bold mb-1">Scan for games</h1>
     <p class="text-sm text-dim">Finds executables, ROMs / disc images and emulators. Nothing is added until you confirm.</p>
   </div>
 
-  <div class="flex gap-2 max-w-3xl">
-    <input bind:value={folder} placeholder="Folder to scan, e.g. /home/me/Games or D:\Games"
+  {#if !access.granted}
+    <div data-ui="storage-access" class="max-w-xl rounded-xl border border-border bg-surface p-4 flex flex-col gap-3">
+      <p class="text-sm font-medium">Allow access to your files</p>
+      <p class="text-sm text-dim">To find games and ROMs, Arc Launcher has to read the folders on this device. Android asks you to switch on <span class="text-fg">All files access</span> for it. Nothing leaves the device: file names are only used to look up cover art and descriptions.</p>
+      <div>
+        <button on:click={askAccess} data-nav-default
+          class="bg-accent hover:bg-accent-h text-on-accent px-5 py-2.5 rounded-lg text-sm font-medium transition-colors">Allow access</button>
+      </div>
+      {#if asked}
+        <p class="text-xs text-muted">If no screen opened: Settings → Apps → Special app access → All files access → Arc Launcher.</p>
+      {/if}
+      {#if access.error}
+        <p class="text-xs text-red-400 break-words">{access.error}</p>
+      {/if}
+    </div>
+  {:else}
+  <div class="flex flex-wrap gap-2 max-w-3xl">
+    <input bind:value={folder} placeholder={$platform.os === 'android' ? 'Folder to scan, e.g. /storage/emulated/0/ROMs' : 'Folder to scan, e.g. /home/me/Games or D:\\Games'}
       on:keydown={e => e.key === 'Enter' && folder.trim() && !scanning && scan(folder.trim())}
-      class="flex-1 bg-bg border border-border rounded-lg px-4 py-2.5 text-sm placeholder-muted outline-none focus:border-accent transition-colors font-mono" />
+      class="flex-1 min-w-0 basis-full sm:basis-0 bg-bg border border-border rounded-lg px-4 py-2.5 text-sm placeholder-muted outline-none focus:border-accent transition-colors font-mono" />
     <button on:click={browse} disabled={scanning}
       class="bg-surface hover:bg-border border border-border px-4 py-2.5 rounded-lg text-sm text-dim hover:text-bright transition-colors disabled:opacity-50">
       Browse…
@@ -105,13 +154,14 @@
     </button>
   </div>
 
-  <div class="flex items-center gap-3">
+  <div class="flex flex-wrap items-center gap-3">
     <button on:click={() => scan(null)} disabled={scanning}
-      class="bg-surface hover:bg-border border border-border px-4 py-2 rounded-lg text-sm text-dim hover:text-bright transition-colors disabled:opacity-50">
-      Scan whole system
+      class="bg-surface hover:bg-border border border-border px-4 py-2 rounded-lg text-sm text-dim hover:text-bright transition-colors disabled:opacity-50 whitespace-nowrap">
+      {$platform.mobile ? 'Scan all storage' : 'Scan whole system'}
     </button>
-    <p class="text-xs text-muted">Home folder, mounted drives and known game libraries. Can take a few minutes.</p>
+    <p class="text-xs text-muted">{$platform.mobile ? 'Internal storage and memory cards. Can take a few minutes.' : 'Home folder, mounted drives and known game libraries. Can take a few minutes.'}</p>
   </div>
+  {/if}
 
   {#if scanning}
     <div class="flex items-center gap-3 text-sm text-dim">
@@ -135,7 +185,7 @@
       </p>
       {#if result.candidates.length}
         <input bind:value={filter} placeholder="Filter by name, path or platform…"
-          class="ml-auto w-64 bg-bg border border-border rounded-md px-3 py-1.5 text-sm placeholder-muted outline-none focus:border-accent transition-colors" />
+          class="sm:ml-auto w-full sm:w-64 bg-bg border border-border rounded-md px-3 py-1.5 text-sm placeholder-muted outline-none focus:border-accent transition-colors" />
         <button on:click={() => setAll(true)} class="text-xs text-dim hover:text-bright transition-colors">Select all</button>
         <button on:click={() => setAll(false)} class="text-xs text-dim hover:text-bright transition-colors">None</button>
       {/if}
@@ -150,7 +200,7 @@
               <p class="text-sm truncate">{c.name}</p>
               <p class="text-xs text-muted truncate font-mono">{c.path}</p>
             </div>
-            <span class="text-xs text-muted shrink-0">{size(c.size)}</span>
+            <span class="text-xs text-muted shrink-0 hidden sm:inline">{size(c.size)}</span>
             <span class="text-xs px-2 py-0.5 rounded-full shrink-0
               {c.kind === 'native' ? 'bg-border text-dim' : 'bg-accent/20 text-accent'}">{label(c)}</span>
           </label>
@@ -181,3 +231,7 @@
     {/if}
   {/if}
 </div>
+
+{#if picking}
+  <FolderPicker roots={access.roots.length ? access.roots : ['/']} on:pick={e => choose(e.detail)} on:cancel={() => picking = false} />
+{/if}

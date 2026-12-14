@@ -7,6 +7,9 @@
   import { initNavigation, onBack, focusDefault, focusElement, padConnected, inputMode } from './lib/nav'
   import { toggleFavorite } from './lib/tpl/view'
   import PadHints from './lib/components/PadHints.svelte'
+  import { onBackButtonPress, exit } from '@tauri-apps/api/app'
+  import { loadPlatform, launch, notice, platform, wide } from './lib/platform'
+  import { goBack } from './lib/nav/back'
   import type { Game } from './lib/types'
   import Sidebar from './lib/components/Sidebar.svelte'
   import GameGrid from './lib/components/GameGrid.svelte'
@@ -119,16 +122,37 @@
         const updated = game && await toggleFavorite(game)
         if (updated) handleGameUpdate(updated)
       },
-      play: id => { const game = gameFor(id); if (game) api.launchGame(game.id) },
+      play: id => { const game = gameFor(id); if (game) launch(game.id) },
       section: cycleSection,
     })
     const stopBack = onBack(() => {
+      if (drawer) { drawer = false; return true }
       if (selectedGame) { closeGame(); return true }
       if (view !== 'library' || favoritesOnly) { view = 'library'; favoritesOnly = false; refocus(); return true }
       return false
     })
-    return () => { stopNav(); stopBack() }
+    // Android's back button or gesture: the same as Escape, and at the top
+    // level it leaves the app, as it does everywhere on Android.
+    let backButton: { unregister: () => Promise<void> } | undefined
+    loadPlatform().then(async () => {
+      if ($platform.os !== 'android') return
+      try { backButton = await onBackButtonPress(() => { if (!goBack()) exit(0) }) } catch { /* the default stays */ }
+    })
+    return () => { stopNav(); stopBack(); backButton?.unregister() }
   })
+
+  // ── Narrow screens: the sidebar is a drawer behind a menu button ───────
+  let drawer = false
+  $: if ($wide) drawer = false
+  $: title = selectedGame ? selectedGame.name
+    : view === 'scan' ? 'Scan' : view === 'settings' ? 'Settings' : favoritesOnly ? 'Favorites' : 'Library'
+
+  /** Choosing something in the drawer closes it; typing in its search box does not. */
+  function drawerClick(e: MouseEvent) {
+    const el = e.target as HTMLElement
+    if (el.closest('input, textarea, select')) return
+    if (el.closest('button, a, [data-action]')) drawer = false
+  }
 
   onMount(async () => {
     loadTheme()
@@ -185,7 +209,31 @@
 
 <svelte:window on:keydown={onKey} />
 
-<div data-ui="app" class="flex h-screen w-screen overflow-hidden bg-bg">
+<div data-ui="app" class="flex flex-col md:flex-row h-screen w-screen overflow-hidden bg-bg">
+  <header data-ui="topbar" class="md:hidden shrink-0 h-12 flex items-center gap-1 px-2 bg-surface border-b border-border">
+    {#if selectedGame}
+      <button aria-label="Back" on:click={closeGame} class="w-10 h-10 flex items-center justify-center rounded-lg text-dim hover:text-bright">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg>
+      </button>
+    {:else}
+      <button aria-label="Menu" on:click={() => drawer = true} class="w-10 h-10 flex items-center justify-center rounded-lg text-dim hover:text-bright">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+      </button>
+    {/if}
+    <p class="flex-1 min-w-0 truncate text-sm font-semibold">{title}</p>
+    {#if !selectedGame && view === 'library'}
+      <span class="text-xs text-muted px-2">{filtered.length}</span>
+    {/if}
+  </header>
+
+  {#if drawer}
+    <!-- svelte-ignore a11y-click-events-have-key-events a11y-no-static-element-interactions -->
+    <div data-ui="drawer-shade" class="md:hidden fixed inset-0 z-30 bg-bg/70" on:click={() => drawer = false}></div>
+  {/if}
+
+  <!-- svelte-ignore a11y-click-events-have-key-events a11y-no-static-element-interactions -->
+  <div data-ui="drawer" inert={!$wide && !drawer} on:click={drawerClick}
+    class="fixed inset-y-0 left-0 z-40 flex shrink-0 transition-transform duration-200 md:static md:translate-x-0 {drawer ? 'translate-x-0' : '-translate-x-full'}">
   <Sidebar
     {view}
     on:view={e => { view = e.detail; selectedGame = null }}
@@ -204,8 +252,9 @@
     hasBack={!!selectedGame}
     on:back={closeGame}
   />
+  </div>
 
-  <main class="flex-1 overflow-hidden relative">
+  <main class="flex-1 min-h-0 min-w-0 overflow-hidden relative">
     {#if selectedGame}
       <GamePage
         game={selectedGame}
@@ -224,7 +273,7 @@
     {/if}
 
     {#if $padConnected}
-      <PadHints inGame={!!selectedGame} />
+      <PadHints inGame={!!selectedGame} canPlay={$platform.can_launch} />
     {/if}
 
     {#if isDragging}
@@ -240,12 +289,12 @@
       </div>
     {/if}
 
-    {#if addStatus}
-      <div data-ui="toast" class="absolute z-30 bottom-6 left-1/2 -translate-x-1/2 bg-surface border border-border rounded-lg px-5 py-3 text-sm shadow-xl flex items-center gap-3">
-        {#if adding}
-          <span class="w-4 h-4 border-2 border-accent border-t-transparent rounded-full animate-spin inline-block"></span>
+    {#if addStatus || $notice}
+      <div data-ui="toast" class="absolute z-30 bottom-6 left-1/2 -translate-x-1/2 max-w-[calc(100%-2rem)] bg-surface border border-border rounded-lg px-5 py-3 text-sm shadow-xl flex items-center gap-3">
+        {#if adding && !$notice}
+          <span class="w-4 h-4 border-2 border-accent border-t-transparent rounded-full animate-spin inline-block shrink-0"></span>
         {/if}
-        {addStatus}
+        <span class="min-w-0 break-words">{$notice ?? addStatus}</span>
       </div>
     {/if}
   </main>

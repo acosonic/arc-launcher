@@ -1,13 +1,14 @@
 <script lang="ts">
   // Shown while a controller is connected: what its buttons do here.
   export let inGame = false
+  export let canPlay = true
   const hint = (key: string, label: string) => ({ key, label })
   $: hints = [
     hint('A', 'Select'),
     hint('B', 'Back'),
     hint('X', 'Favorite'),
     hint('Y', 'Search'),
-    hint('Start', 'Play'),
+    ...(canPlay ? [hint('Start', 'Play')] : []),
     ...(inGame ? [] : [hint('LB / RB', 'Section')]),
   ]
 </script>

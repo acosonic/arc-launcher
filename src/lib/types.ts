@@ -47,6 +47,30 @@ export interface ThemeState {
   folder: string
 }
 
+export interface PlatformInfo {
+  /** "linux", "windows", "macos", "android" or "ios". */
+  os: string
+  mobile: boolean
+  /** False where starting a game is not built yet. */
+  can_launch: boolean
+  /** False where the app shows its own folder picker. */
+  folder_dialog: boolean
+}
+
+export interface StorageAccess {
+  /** True when games on shared storage can be read. */
+  granted: boolean
+  /** Storage volumes to browse and scan (Android); empty elsewhere. */
+  roots: string[]
+  error: string | null
+}
+
+export interface FolderListing {
+  path: string
+  parent: string | null
+  folders: { name: string; path: string }[]
+}
+
 export interface ScanCandidate {
   path: string
   name: string
