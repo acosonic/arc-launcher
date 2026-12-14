@@ -1,0 +1,122 @@
+/*
+ * @name Synthwave (example)
+ * @description Shows what a theme can do beyond colours: fonts, glows,
+ *              gradients, animation, layout. Copy it and start hacking.
+ *
+ * A theme is ordinary CSS, loaded after the app's own styles, so anything
+ * here wins. See README.md in this folder for the variables and the
+ * data-ui hooks.
+ */
+
+/* ── 1. Colours ───────────────────────────────────────────────────────── */
+:root {
+  --bg:           #12061f;
+  --surface:      #1c0b33;
+  --border:       #3d1a6b;
+  --accent:       #ff2e97;
+  --accent-hover: #ff6ec7;
+  --text:         #f3e9ff;
+  --text-bright:  #ffffff;
+  --dim:          #b9a3d9;
+  --muted:        #7d63a8;
+  --on-accent:    #ffffff;
+  --scrollbar:    #ff2e97;
+
+  /* ── 2. Font ────────────────────────────────────────────────────────── */
+  --font: 'JetBrains Mono', 'Fira Code', 'Cascadia Code', ui-monospace, monospace;
+
+  /* Your own variables are fine too. */
+  --neon-cyan: #19f9ff;
+}
+
+/* ── 3. Background: a sunset gradient behind the whole window ─────────── */
+[data-ui="app"] {
+  background:
+    radial-gradient(ellipse 90% 60% at 60% 110%, rgba(255, 46, 151, 0.28), transparent 70%),
+    linear-gradient(180deg, #12061f 0%, #1d0a3a 100%);
+}
+
+/* Faint scanlines on top of everything; pointer-events keeps it click-through. */
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  pointer-events: none;
+  background: repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.14) 0 1px, transparent 1px 3px);
+}
+
+/* ── 4. Sidebar ───────────────────────────────────────────────────────── */
+[data-ui="sidebar"] {
+  background: rgba(28, 11, 51, 0.75);
+  border-right: 1px solid var(--accent);
+  box-shadow: 0 0 24px rgba(255, 46, 151, 0.35);
+}
+
+[data-ui="logo"] {
+  background: linear-gradient(135deg, var(--accent), var(--neon-cyan));
+  animation: synth-pulse 2.4s ease-in-out infinite;
+}
+
+[data-ui="nav-item"] {
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  font-size: 11px;
+}
+[data-ui="nav-item"][data-active="true"] {
+  color: var(--neon-cyan);
+  background: rgba(25, 249, 255, 0.1);
+  text-shadow: 0 0 8px var(--neon-cyan);
+}
+
+/* ── 5. Game cards: sharp corners, neon outline, tilt on hover ────────── */
+[data-ui="game-card"] {
+  border-radius: 2px;
+  border-color: var(--border);
+  transition: transform 0.2s, box-shadow 0.2s, border-color 0.2s;
+}
+[data-ui="game-card"]:hover {
+  border-color: var(--neon-cyan);
+  transform: perspective(600px) rotateX(4deg) translateY(-4px) scale(1.03);
+  box-shadow: 0 0 0 1px var(--neon-cyan), 0 12px 32px rgba(25, 249, 255, 0.35);
+}
+
+/* Bigger covers: the grid is plain CSS grid, so layout can change too. */
+[data-ui="game-grid"] .grid {
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)) !important;
+  gap: 22px;
+}
+
+/* ── 6. Buttons ───────────────────────────────────────────────────────── */
+[data-ui="play"],
+[data-ui="card-play"] {
+  background: linear-gradient(90deg, var(--accent), #b537f2);
+  box-shadow: 0 0 16px rgba(255, 46, 151, 0.6);
+  text-transform: uppercase;
+  letter-spacing: 0.15em;
+}
+[data-ui="play"]:hover,
+[data-ui="card-play"]:hover {
+  filter: brightness(1.2);
+}
+
+/* ── 7. Headings and inputs ───────────────────────────────────────────── */
+h1 {
+  color: var(--neon-cyan);
+  text-shadow: 0 0 12px rgba(25, 249, 255, 0.7);
+}
+
+input:focus {
+  border-color: var(--neon-cyan) !important;
+  box-shadow: 0 0 0 3px rgba(25, 249, 255, 0.18);
+}
+
+::selection {
+  background: var(--accent);
+  color: #fff;
+}
+
+@keyframes synth-pulse {
+  0%, 100% { box-shadow: 0 0 6px var(--accent); }
+  50%      { box-shadow: 0 0 20px var(--neon-cyan); }
+}

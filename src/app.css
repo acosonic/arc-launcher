@@ -4,10 +4,26 @@
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
 
+/* Built-in look. A user theme (see src-tauri/themes/README.md) overrides these. */
+:root {
+  --bg:           #0d0d0f;
+  --surface:      #16161a;
+  --border:       #222228;
+  --accent:       #6c63ff;
+  --accent-hover: #7c74ff;
+  --text:         #e8e8f0;
+  --text-bright:  #ffffff;
+  --dim:          #888899;
+  --muted:        #555566;
+  --on-accent:    #ffffff;
+  --scrollbar:    #2a2a35;
+  --font:         system-ui, -apple-system, sans-serif;
+}
+
 body {
-  background: #0d0d0f;
-  color: #e8e8f0;
-  font-family: system-ui, -apple-system, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font);
   overflow: hidden;
   height: 100vh;
   user-select: none;
@@ -15,4 +31,4 @@ body {
 
 ::-webkit-scrollbar { width: 5px; height: 5px; }
 ::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb { background: #2a2a35; border-radius: 3px; }
+::-webkit-scrollbar-thumb { background: var(--scrollbar); border-radius: 3px; }

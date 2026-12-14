@@ -1,5 +1,5 @@
 import { invoke } from '@tauri-apps/api/core'
-import type { Game, ApiKeys, ScanResult } from './types'
+import type { Game, ApiKeys, ScanResult, ThemeState } from './types'
 
 export const api = {
   getGames: () => invoke<Game[]>('get_games'),
@@ -13,4 +13,7 @@ export const api = {
   scanForGames: (path: string | null) => invoke<ScanResult>('scan_for_games', { path }),
   cancelScan: () => invoke<void>('cancel_scan'),
   pickFolder: () => invoke<string | null>('pick_folder'),
+  getThemes: () => invoke<ThemeState>('get_themes'),
+  setTheme: (id: string | null) => invoke<boolean>('set_theme', { id }),
+  openThemesFolder: () => invoke<boolean>('open_themes_folder'),
 }

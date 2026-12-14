@@ -16,6 +16,7 @@
 
 <!-- svelte-ignore a11y-no-static-element-interactions -->
 <div
+  data-ui="game-card"
   class="cursor-pointer relative rounded-xl overflow-hidden border border-border hover:border-accent/40 transition-all duration-200 hover:scale-[1.02] hover:shadow-xl"
   on:click={() => emit('select', game)}
   on:mouseenter={() => hovered = true}
@@ -33,9 +34,9 @@
 
     {#if hovered}
       <div class="absolute inset-0 bg-bg/70 flex items-center justify-center">
-        <button on:click={play}
-          class="w-11 h-11 rounded-full bg-accent hover:bg-accent-h flex items-center justify-center transition-colors shadow-lg">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="white"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+        <button data-ui="card-play" on:click={play}
+          class="w-11 h-11 rounded-full bg-accent hover:bg-accent-h text-on-accent flex items-center justify-center transition-colors shadow-lg">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg>
         </button>
       </div>
     {/if}

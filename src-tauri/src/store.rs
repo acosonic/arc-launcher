@@ -48,6 +48,9 @@ pub struct ApiKeys {
 struct StoreData {
     games: Vec<Game>,
     api_keys: ApiKeys,
+    /// Id of the selected theme (file name without `.css`); none = built-in look.
+    #[serde(default)]
+    theme: Option<String>,
 }
 
 fn store_path(app: &tauri::AppHandle) -> PathBuf {
@@ -103,4 +106,14 @@ pub fn save_api_keys(app: &tauri::AppHandle, keys: ApiKeys) {
 
 pub fn get_game(app: &tauri::AppHandle, id: &str) -> Option<Game> {
     read(app).games.into_iter().find(|g| g.id == id)
+}
+
+pub fn get_theme(app: &tauri::AppHandle) -> Option<String> {
+    read(app).theme
+}
+
+pub fn set_theme(app: &tauri::AppHandle, theme: Option<String>) {
+    let mut data = read(app);
+    data.theme = theme;
+    write(app, &data);
 }

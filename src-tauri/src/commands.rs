@@ -7,6 +7,7 @@ use tauri_plugin_opener::OpenerExt;
 use crate::metadata::build_game;
 use crate::scan::{self, ScanResult};
 use crate::store::{self, ApiKeys, Game};
+use crate::themes::{self, Theme};
 
 #[derive(Serialize)]
 pub struct GameResult {
@@ -201,4 +202,35 @@ pub async fn pick_folder(app: AppHandle) -> Option<String> {
         .file()
         .blocking_pick_folder()
         .map(|p| p.to_string())
+}
+
+#[derive(Serialize)]
+pub struct ThemeState {
+    pub themes: Vec<Theme>,
+    /// Selected theme id; `None` is the built-in look.
+    pub active: Option<String>,
+    pub folder: String,
+}
+
+/// Every theme in the themes folder, re-read from disk on each call so that
+/// edits show up without a restart.
+#[tauri::command]
+pub async fn get_themes(app: AppHandle) -> ThemeState {
+    ThemeState {
+        folder: themes::dir(&app).to_string_lossy().into_owned(),
+        themes: themes::list(&app),
+        active: store::get_theme(&app),
+    }
+}
+
+#[tauri::command]
+pub async fn set_theme(app: AppHandle, id: Option<String>) -> bool {
+    store::set_theme(&app, id.filter(|i| !i.is_empty()));
+    true
+}
+
+#[tauri::command]
+pub async fn open_themes_folder(app: AppHandle) -> bool {
+    let dir = themes::dir(&app);
+    app.opener().open_path(dir.to_string_lossy(), None::<&str>).is_ok()
 }

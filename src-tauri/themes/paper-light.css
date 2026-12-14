@@ -1,0 +1,27 @@
+/*
+ * @name Paper (light)
+ * @description A light theme: warm paper background, dark ink, a serif face.
+ */
+:root {
+  --bg:           #f6f3ec;
+  --surface:      #fffdf8;
+  --border:       #ddd6c8;
+  --accent:       #b4532a;
+  --accent-hover: #963f1c;
+  --text:         #2b2620;
+  --text-bright:  #000000;
+  --dim:          #5f574c;
+  --muted:        #92897b;
+  --on-accent:    #ffffff;
+  --scrollbar:    #cfc7b6;
+  --font:         Georgia, 'Iowan Old Style', 'Times New Roman', serif;
+}
+
+/* Soft shadow instead of a hard border on the cards. */
+[data-ui="game-card"] {
+  border-color: transparent;
+  box-shadow: 0 1px 3px rgba(60, 40, 10, 0.18);
+}
+[data-ui="game-card"]:hover {
+  box-shadow: 0 8px 24px rgba(60, 40, 10, 0.22);
+}

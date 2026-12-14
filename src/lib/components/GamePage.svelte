@@ -38,7 +38,7 @@
   $: ytSearch = `https://www.youtube.com/results?search_query=${encodeURIComponent((game.youtube_search_query ?? game.name) + ' trailer')}`
 </script>
 
-<div class="h-full overflow-y-auto relative">
+<div data-ui="game-page" class="h-full overflow-y-auto relative">
   {#if game.background_url}
     <div class="absolute inset-0 bg-cover bg-center opacity-10 pointer-events-none"
       style="background-image: url({game.background_url})"></div>
@@ -81,13 +81,13 @@
         </div>
 
         <div class="flex gap-2 mt-1">
-          <button on:click={() => api.launchGame(game.id)}
-            class="flex items-center gap-2 bg-accent hover:bg-accent-h px-5 py-2.5 rounded-lg text-sm font-medium text-white transition-colors">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="white"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+          <button data-ui="play" on:click={() => api.launchGame(game.id)}
+            class="flex items-center gap-2 bg-accent hover:bg-accent-h px-5 py-2.5 rounded-lg text-sm font-medium text-on-accent transition-colors">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg>
             Play
           </button>
           <button on:click={handleRefetch} disabled={refetching}
-            class="flex items-center gap-2 bg-surface hover:bg-border border border-border px-4 py-2.5 rounded-lg text-sm text-dim hover:text-white transition-colors disabled:opacity-50">
+            class="flex items-center gap-2 bg-surface hover:bg-border border border-border px-4 py-2.5 rounded-lg text-sm text-dim hover:text-bright transition-colors disabled:opacity-50">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
               class="{refetching ? 'animate-spin' : ''}">
               <path d="M23 4v6h-6M1 20v-6h6"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/>
@@ -139,7 +139,7 @@
           class="inline-flex items-center gap-2 text-sm text-accent hover:text-accent-h transition-colors">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
             <path d="M22.54 6.42a2.78 2.78 0 0 0-1.95-1.96C18.88 4 12 4 12 4s-6.88 0-8.59.46A2.78 2.78 0 0 0 1.46 6.42 29 29 0 0 0 1 12a29 29 0 0 0 .46 5.58 2.78 2.78 0 0 0 1.95 1.95C5.12 20 12 20 12 20s6.88 0 8.59-.47a2.78 2.78 0 0 0 1.95-1.95A29 29 0 0 0 23 12a29 29 0 0 0-.46-5.58z"/>
-            <polygon points="9.75 15.02 15.5 12 9.75 8.98 9.75 15.02" fill="#0d0d0f"/>
+            <polygon points="9.75 15.02 15.5 12 9.75 8.98 9.75 15.02" style="fill: var(--bg)"/>
           </svg>
           Watch on YouTube
         </a>
@@ -150,7 +150,7 @@
     <!-- Advanced: per-game launch options -->
     <div class="mt-10 border-t border-border pt-6">
       <button on:click={() => showAdvanced = !showAdvanced}
-        class="flex items-center gap-2 text-xs font-semibold text-dim uppercase tracking-widest hover:text-white transition-colors">
+        class="flex items-center gap-2 text-xs font-semibold text-dim uppercase tracking-widest hover:text-bright transition-colors">
         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
           class="transition-transform {showAdvanced ? 'rotate-90' : ''}"><polyline points="9 18 15 12 9 6"/></svg>
         Advanced
@@ -171,9 +171,9 @@
                 on:keydown={e => e.key === 'Enter' && saveArgs()}
                 class="flex-1 bg-bg border border-border rounded-lg px-4 py-2.5 text-sm placeholder-muted outline-none focus:border-accent transition-colors font-mono" />
               <button on:click={saveArgs} disabled={argsStatus === 'saving'}
-                class="flex items-center gap-2 bg-accent hover:bg-accent-h text-white px-4 py-2.5 rounded-lg text-sm font-medium transition-colors disabled:opacity-50">
+                class="flex items-center gap-2 bg-accent hover:bg-accent-h text-on-accent px-4 py-2.5 rounded-lg text-sm font-medium transition-colors disabled:opacity-50">
                 {#if argsStatus === 'saved'}
-                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
                   Saved
                 {:else}
                   {argsStatus === 'saving' ? 'Saving…' : 'Save'}

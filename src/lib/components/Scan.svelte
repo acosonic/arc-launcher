@@ -85,7 +85,7 @@
   $: selectedCount = selected.size
 </script>
 
-<div class="h-full flex flex-col p-8 gap-5">
+<div data-ui="scan" class="h-full flex flex-col p-8 gap-5">
   <div>
     <h1 class="text-xl font-bold mb-1">Scan for games</h1>
     <p class="text-sm text-dim">Finds executables, ROMs / disc images and emulators. Nothing is added until you confirm.</p>
@@ -96,18 +96,18 @@
       on:keydown={e => e.key === 'Enter' && folder.trim() && !scanning && scan(folder.trim())}
       class="flex-1 bg-bg border border-border rounded-lg px-4 py-2.5 text-sm placeholder-muted outline-none focus:border-accent transition-colors font-mono" />
     <button on:click={browse} disabled={scanning}
-      class="bg-surface hover:bg-border border border-border px-4 py-2.5 rounded-lg text-sm text-dim hover:text-white transition-colors disabled:opacity-50">
+      class="bg-surface hover:bg-border border border-border px-4 py-2.5 rounded-lg text-sm text-dim hover:text-bright transition-colors disabled:opacity-50">
       Browse…
     </button>
     <button on:click={() => scan(folder.trim())} disabled={scanning || !folder.trim()}
-      class="bg-accent hover:bg-accent-h text-white px-5 py-2.5 rounded-lg text-sm font-medium transition-colors disabled:opacity-50">
+      class="bg-accent hover:bg-accent-h text-on-accent px-5 py-2.5 rounded-lg text-sm font-medium transition-colors disabled:opacity-50">
       Scan folder
     </button>
   </div>
 
   <div class="flex items-center gap-3">
     <button on:click={() => scan(null)} disabled={scanning}
-      class="bg-surface hover:bg-border border border-border px-4 py-2 rounded-lg text-sm text-dim hover:text-white transition-colors disabled:opacity-50">
+      class="bg-surface hover:bg-border border border-border px-4 py-2 rounded-lg text-sm text-dim hover:text-bright transition-colors disabled:opacity-50">
       Scan whole system
     </button>
     <p class="text-xs text-muted">Home folder, mounted drives and known game libraries. Can take a few minutes.</p>
@@ -136,8 +136,8 @@
       {#if result.candidates.length}
         <input bind:value={filter} placeholder="Filter by name, path or platform…"
           class="ml-auto w-64 bg-bg border border-border rounded-md px-3 py-1.5 text-sm placeholder-muted outline-none focus:border-accent transition-colors" />
-        <button on:click={() => setAll(true)} class="text-xs text-dim hover:text-white transition-colors">Select all</button>
-        <button on:click={() => setAll(false)} class="text-xs text-dim hover:text-white transition-colors">None</button>
+        <button on:click={() => setAll(true)} class="text-xs text-dim hover:text-bright transition-colors">Select all</button>
+        <button on:click={() => setAll(false)} class="text-xs text-dim hover:text-bright transition-colors">None</button>
       {/if}
     </div>
 
@@ -145,7 +145,7 @@
       <div class="flex-1 min-h-0 overflow-y-auto rounded-xl border border-border bg-surface divide-y divide-border">
         {#each visible.slice(0, SHOWN) as c (c.path)}
           <label class="flex items-center gap-3 px-4 py-2 cursor-pointer hover:bg-border/40 transition-colors">
-            <input type="checkbox" checked={selected.has(c.path)} on:change={() => toggle(c.path)} class="accent-[#6c63ff]" />
+            <input type="checkbox" checked={selected.has(c.path)} on:change={() => toggle(c.path)} class="accent-accent" />
             <div class="min-w-0 flex-1">
               <p class="text-sm truncate">{c.name}</p>
               <p class="text-xs text-muted truncate font-mono">{c.path}</p>
@@ -167,7 +167,7 @@
 
       <div class="flex items-center gap-3">
         <button on:click={addSelected} disabled={!selectedCount || busy}
-          class="bg-accent hover:bg-accent-h text-white px-5 py-2.5 rounded-lg text-sm font-medium transition-colors disabled:opacity-50">
+          class="bg-accent hover:bg-accent-h text-on-accent px-5 py-2.5 rounded-lg text-sm font-medium transition-colors disabled:opacity-50">
           Add {selectedCount} selected
         </button>
         {#if busy}
