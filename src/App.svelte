@@ -3,6 +3,7 @@
   import { listen } from '@tauri-apps/api/event'
   import { api } from './lib/tauri'
   import { loadTheme, templateErrors } from './lib/theme'
+  import { applyFilters, counted } from './lib/filter'
   import type { Game } from './lib/types'
   import Sidebar from './lib/components/Sidebar.svelte'
   import GameGrid from './lib/components/GameGrid.svelte'
@@ -19,6 +20,9 @@
   let search = ''
   let genreFilter = ''
   let platformFilter = ''
+  let favoritesOnly = false
+  let folderFilter = ''
+  let tagFilter: string[] = []
   let isDragging = false
   let adding = false
   let addStatus: string | null = null
@@ -89,16 +93,32 @@
   $: allPlatforms = [...new Set(games.map(g => g.emu_platform).filter((p): p is string => !!p))].sort()
   $: if (platformFilter && !allPlatforms.includes(platformFilter)) platformFilter = ''
   $: allGenres = [...new Set(games.flatMap(g => g.genres))].sort()
-  $: filtered = games.filter(g => {
-    const ms = !search || g.name.toLowerCase().includes(search.toLowerCase())
-    const mg = !genreFilter || g.genres.includes(genreFilter)
-    const mp = !platformFilter || g.emu_platform === platformFilter
-    return ms && mg && mp
+  $: allFolders = counted(games.map(g => g.folder))
+  $: allTags = counted(games.flatMap(g => g.tags))
+  $: favoriteCount = games.filter(g => g.favorite).length
+  // Drop filters whose folder or tag no longer exists.
+  $: if (folderFilter && !allFolders.some(f => f.name === folderFilter)) folderFilter = ''
+  $: if (tagFilter.some(t => !allTags.some(a => a.name === t))) tagFilter = tagFilter.filter(t => allTags.some(a => a.name === t))
+  $: filtered = applyFilters(games, {
+    search, genre: genreFilter, platform: platformFilter, favoritesOnly, folder: folderFilter, tags: tagFilter,
   })
+  // Tag suggestions: tags already in use, then genres, which are natural tags.
+  $: tagSuggestions = [...new Set([...allTags.map(t => t.name), ...allGenres])]
 
   function handleGameUpdate(updated: Game) {
     games = games.map(g => g.id === updated.id ? updated : g)
-    selectedGame = updated
+    if (selectedGame?.id === updated.id) selectedGame = updated
+  }
+
+  // Ctrl+F, or "/" outside a text field, jumps to the search box.
+  function onKey(e: KeyboardEvent) {
+    const typing = (e.target as HTMLElement).matches?.('input, textarea, select')
+    if (!((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'f') && !(e.key === '/' && !typing)) return
+    const box = document.querySelector<HTMLInputElement>('[data-search]')
+    if (!box) return
+    e.preventDefault()
+    box.focus()
+    box.select()
   }
 
   async function handleGameDelete(id: string) {
@@ -107,6 +127,8 @@
     await loadGames()
   }
 </script>
+
+<svelte:window on:keydown={onKey} />
 
 <div data-ui="app" class="flex h-screen w-screen overflow-hidden bg-bg">
   <Sidebar
@@ -118,6 +140,12 @@
     platforms={allPlatforms}
     bind:platformFilter
     gameCount={games.length}
+    bind:favoritesOnly
+    {favoriteCount}
+    folders={allFolders}
+    bind:folderFilter
+    tags={allTags}
+    bind:tagFilter
     hasBack={!!selectedGame}
     on:back={() => selectedGame = null}
   />
@@ -126,6 +154,8 @@
     {#if selectedGame}
       <GamePage
         game={selectedGame}
+        folders={allFolders.map(f => f.name)}
+        {tagSuggestions}
         on:back={() => selectedGame = null}
         on:update={e => handleGameUpdate(e.detail)}
         on:delete={e => handleGameDelete(e.detail)}
@@ -135,7 +165,7 @@
     {:else if view === 'settings'}
       <Settings />
     {:else}
-      <GameGrid games={filtered} total={games.length} on:select={e => selectedGame = e.detail} />
+      <GameGrid games={filtered} total={games.length} on:select={e => selectedGame = e.detail} on:update={e => handleGameUpdate(e.detail)} />
     {/if}
 
     {#if isDragging}

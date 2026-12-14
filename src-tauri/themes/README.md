@@ -138,7 +138,7 @@ Operators: `== != > < >= <=` (or `eq ne gt lt gte lte`), `and or not`
 space is plain text, so CSS in a template needs no escaping.
 
 Modifiers: `upper`, `lower`, `capitalize`, `trim`, `truncate:length:"…"`,
-`default:"text"`, `count`, `join:", "`, `first`, `last`, `slice:start:count`,
+`default:"text"`, `count`, `contains:$value`, `join:", "`, `first`, `last`, `slice:start:count`,
 `cat:"text"`, `replace:"from":"to"`, `round:digits`, `strip_tags`, `nl2br`,
 `escape` (`escape:"url"` for links) and `date_format:"%d.%m.%Y %H:%M"`
 (`%Y %y %m %d %e %H %M %S %B %b %A %a`).
@@ -149,7 +149,7 @@ There is no `{php}` and no way to run code from a template.
 
 | Template        | Variables |
 |-----------------|-----------|
-| `sidebar.tpl`   | `$view` (`library`, `scan`, `settings`), `$game_count`, `$has_back`, `$genres`, `$platforms` (lists of names), `$genre`, `$platform` (the active filter, or empty) |
+| `sidebar.tpl`   | `$view` (`library`, `scan`, `settings`), `$game_count`, `$has_back`, `$genres`, `$platforms`, `$folders`, `$tags` (lists of names), `$genre`, `$platform`, `$folder` (the active filter, or empty), `$active_tags` (list of selected tags), `$favorites_only`, `$favorite_count` |
 | `library.tpl`   | `$games` (after search and filters), `$count` (how many of those), `$total` (games in the library) |
 | `game-card.tpl` | `$game` |
 | `game-page.tpl` | `$game`, `$refetching` (true while metadata is downloading) |
@@ -157,7 +157,8 @@ There is no `{php}` and no way to run code from a template.
 A `$game` has: `id`, `name`, `executable_path`, `cover_url`, `background_url`,
 `screenshots` (list of URLs), `description`, `genres` (list), `release_year`,
 `metacritic`, `platform`, `kind` (`native`, `rom`, `emulator`), `is_rom`,
-`is_emulator`, `emu_platform`, `launch_args`, `added_at`, `last_played`
+`is_emulator`, `emu_platform`, `launch_args`, `favorite`, `folder`, `tags`
+(list), `added_at`, `last_played`
 (timestamps for `date_format`), `youtube_video_id`, `youtube_url`, `initials`
 and `gradient` (the letters and CSS background of the placeholder art).
 Values that are not known are empty.
@@ -172,9 +173,13 @@ reaches it.
 |-----------|------|-------|
 | `data-action="open" data-id="{$game.id}"`  | Shows the game's page | library, game card |
 | `data-action="play" data-id="{$game.id}"`  | Starts the game | library, game card, game page (no id needed there) |
+| `data-action="favorite" data-id="{$game.id}"` | Marks or unmarks the game as a favourite | library, game card, game page (no id needed there) |
 | `data-action="view" data-view="scan"`      | Switches to `library`, `scan` or `settings` | sidebar |
+| `data-action="favorites"`                  | Shows only favourites, or all games again | sidebar |
 | `data-action="genre" data-value="{$g}"`    | Filters by genre; an empty value clears it | sidebar |
 | `data-action="platform" data-value="{$p}"` | Filters by emulated system | sidebar |
+| `data-action="folder" data-value="{$f}"`   | Filters by folder; an empty value clears it | sidebar |
+| `data-action="tag" data-value="{$t}"`      | Switches one tag on or off; an empty value clears all | sidebar |
 | `data-action="back"`                       | Back to the library | sidebar, game page |
 | `data-action="refresh"`                    | Downloads the metadata again | game page |
 | `data-action="remove"`                     | Removes the game, after asking | game page |
@@ -192,6 +197,7 @@ Some parts are built-in widgets. Place one with an empty element carrying
 | `data-slot="search"`   | The search box | sidebar |
 | `data-slot="cover"`    | Cover image, or placeholder art when there is none or it fails to load. Needs `data-id="{$game.id}"` in the library | library, game card, game page |
 | `data-slot="trailer"`  | Embedded video, or a YouTube link | game page |
+| `data-slot="organize"` | Folder and tags editor | game page |
 | `data-slot="advanced"` | Launch arguments | game page |
 
 You can also use `<img src="{$game.cover_url}">` directly; an image that fails

@@ -7,8 +7,12 @@
   import Advanced from './Advanced.svelte'
   import Cover from './Cover.svelte'
   import TemplateView from './TemplateView.svelte'
-  import { component, gameData, type TemplateAction } from '../tpl/view'
+  import Organize from './Organize.svelte'
+  import { component, gameData, toggleFavorite, type TemplateAction } from '../tpl/view'
   export let game: Game
+  /** Folders and tags in use across the library, for suggestions. */
+  export let folders: string[] = []
+  export let tagSuggestions: string[] = []
 
   let lightbox: string | null = null
   let coverError = false
@@ -32,11 +36,18 @@
     cover: component(Cover, () => ({ game, big: true })),
     trailer: component(Trailer, () => ({ game })),
     advanced: component(Advanced, () => ({ game }), { update: (g: Game) => emit('update', g) }),
+    organize: component(Organize, () => ({ game, folders, suggestions: tagSuggestions }), { update: (g: Game) => emit('update', g) }),
   }
   let confirmRemove = false
 
+  async function star() {
+    const updated = await toggleFavorite(game)
+    if (updated) emit('update', updated)
+  }
+
   function onAction(a: TemplateAction) {
     if (a.action === 'play') api.launchGame(game.id)
+    else if (a.action === 'favorite') star()
     else if (a.action === 'refresh') { if (!refetching) handleRefetch() }
     else if (a.action === 'remove') confirmRemove = true
     else if (a.action === 'zoom' && a.src) lightbox = a.src
@@ -101,6 +112,11 @@
             </svg>
             {refetching ? 'Fetching…' : 'Refresh'}
           </button>
+          <button data-ui="favorite" data-active={game.favorite} on:click={star}
+            class="flex items-center gap-2 bg-surface hover:bg-border border border-border px-4 py-2.5 rounded-lg text-sm transition-colors {game.favorite ? 'text-yellow-400' : 'text-dim hover:text-bright'}">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill={game.favorite ? 'currentColor' : 'none'} stroke="currentColor" stroke-width="2" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+            {game.favorite ? 'Favorite' : 'Add to favorites'}
+          </button>
           <button on:click={() => emit('delete', game.id)}
             class="flex items-center gap-2 bg-surface hover:bg-red-900/30 border border-border hover:border-red-800 px-4 py-2.5 rounded-lg text-sm text-dim hover:text-red-400 transition-colors ml-auto">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -140,6 +156,11 @@
       <Trailer {game} />
     </div>
     {/if}
+
+    <div class="mt-10 border-t border-border pt-6">
+      <h2 class="text-xs font-semibold text-dim uppercase tracking-widest mb-4">Organize</h2>
+      <Organize {game} {folders} suggestions={tagSuggestions} on:update={e => emit('update', e.detail)} />
+    </div>
 
     <div class="mt-10">
       <Advanced {game} on:update={e => emit('update', e.detail)} />

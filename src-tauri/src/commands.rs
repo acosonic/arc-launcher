@@ -136,6 +136,9 @@ pub async fn refetch_metadata(app: AppHandle, id: String) -> GameResult {
         added_at: game.added_at,
         last_played: game.last_played,
         launch_args: game.launch_args,
+        favorite: game.favorite,
+        folder: game.folder,
+        tags: game.tags,
         ..updated
     };
     store::save_game(&app, updated.clone());
@@ -152,6 +155,65 @@ pub async fn set_launch_args(app: AppHandle, id: String, args: String) -> GameRe
     game.launch_args = if trimmed.is_empty() { None } else { Some(trimmed.to_string()) };
     store::save_game(&app, game.clone());
     GameResult { success: true, game: Some(game), error: None }
+}
+
+#[tauri::command]
+pub async fn set_favorite(app: AppHandle, id: String, favorite: bool) -> GameResult {
+    let Some(mut game) = store::get_game(&app, &id) else {
+        return GameResult { success: false, game: None, error: Some("Game not found".into()) };
+    };
+    game.favorite = favorite;
+    store::save_game(&app, game.clone());
+    GameResult { success: true, game: Some(game), error: None }
+}
+
+/// Sets the folder (empty or missing = none) and the tags of a game.
+#[tauri::command]
+pub async fn set_organization(app: AppHandle, id: String, folder: Option<String>, tags: Vec<String>) -> GameResult {
+    let Some(mut game) = store::get_game(&app, &id) else {
+        return GameResult { success: false, game: None, error: Some("Game not found".into()) };
+    };
+    game.folder = folder.as_deref().and_then(clean_label);
+    game.tags = clean_tags(tags);
+    store::save_game(&app, game.clone());
+    GameResult { success: true, game: Some(game), error: None }
+}
+
+const MAX_LABEL_LEN: usize = 48;
+const MAX_TAGS: usize = 30;
+
+/// A folder or tag name: single-spaced, trimmed, not overly long; `None` when empty.
+fn clean_label(raw: &str) -> Option<String> {
+    let s: String = raw.split_whitespace().collect::<Vec<_>>().join(" ");
+    let s: String = s.chars().take(MAX_LABEL_LEN).collect();
+    let s = s.trim().to_string();
+    (!s.is_empty()).then_some(s)
+}
+
+/// Cleans tags and drops repeats, ignoring case; the first spelling wins.
+fn clean_tags(raw: Vec<String>) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    for tag in raw.iter().filter_map(|t| clean_label(t)) {
+        if out.len() < MAX_TAGS && !out.iter().any(|t| t.to_lowercase() == tag.to_lowercase()) {
+            out.push(tag);
+        }
+    }
+    out
+}
+
+#[cfg(test)]
+mod organize_tests {
+    use super::*;
+
+    #[test]
+    fn cleans_labels_and_tags() {
+        assert_eq!(clean_label("  Couch   co-op \t"), Some("Couch co-op".into()));
+        assert_eq!(clean_label("   "), None);
+        assert_eq!(clean_label(&"x".repeat(100)).unwrap().chars().count(), MAX_LABEL_LEN);
+        let tags = vec!["RPG".into(), " rpg ".into(), "".into(), "Co-op".into(), "RPG".into()];
+        assert_eq!(clean_tags(tags), ["RPG", "Co-op"]);
+        assert_eq!(clean_tags((0..50).map(|i| format!("t{i}")).collect()).len(), MAX_TAGS);
+    }
 }
 
 #[tauri::command]

@@ -239,6 +239,9 @@ pub async fn build_game(path: String, keys: &ApiKeys) -> Game {
         kind: detected.kind.to_string(),
         emu_platform: detected.platform.map(String::from),
         launch_args: None,
+        favorite: false,
+        folder: None,
+        tags: Vec::new(),
         added_at: now,
         last_played: None,
     }

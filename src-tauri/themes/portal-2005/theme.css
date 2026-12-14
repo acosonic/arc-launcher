@@ -168,6 +168,18 @@
   margin-left: 4px;
 }
 
+.p-usertag { background: #fff3c4; border-color: #d8c66a; text-transform: none; font-size: 10px; }
+
+/* Favourite star in a row. */
+.p-star { width: 22px; padding: 0 2px !important; text-align: center; }
+.p-main .p-star a { color: #c3ceda; text-decoration: none; font-size: 14px; }
+.p-main .p-star a.on, .p-main .p-star a:hover { color: #e0a800; }
+
+/* Tags in the sidebar. */
+.p-tags { display: flex; flex-wrap: wrap; gap: 4px 8px; }
+.p-side .p-tags a.on { background: #2b5c9e; color: #fff; text-decoration: none; padding: 0 4px; }
+.p-side .p-tags a.p-clear { color: #7b8a9c; }
+
 .p-score {
   display: inline-block;
   min-width: 26px;

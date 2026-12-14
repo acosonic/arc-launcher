@@ -5,7 +5,7 @@
   import Cover from './Cover.svelte'
   import TemplateView from './TemplateView.svelte'
   import { api } from '../tauri'
-  import { component, gameData, type TemplateAction } from '../tpl/view'
+  import { component, gameData, toggleFavorite, type TemplateAction } from '../tpl/view'
   export let games: Game[]
   /** Number of games in the whole library, before search and filters. */
   export let total = games.length
@@ -22,6 +22,7 @@
     if (!game) return
     if (a.action === 'play') api.launchGame(game.id)
     else if (a.action === 'open') emit('select', game)
+    else if (a.action === 'favorite') toggleFavorite(game).then(g => g && emit('update', g))
   }
 </script>
 
@@ -33,14 +34,19 @@
         <svg width="26" height="26" viewBox="0 0 24 24" fill="none" style="stroke: var(--muted)" stroke-width="1.5"><path d="M12 5v14M5 12h14"/></svg>
       </div>
       <div>
-        <p class="font-medium mb-1">No games yet</p>
-        <p class="text-dim text-sm">Drop a game or ROM anywhere, or use Scan to search a folder</p>
+        {#if total}
+          <p class="font-medium mb-1">No games match</p>
+          <p class="text-dim text-sm">Nothing fits the search and filters ({total} {total === 1 ? 'game' : 'games'} in the library)</p>
+        {:else}
+          <p class="font-medium mb-1">No games yet</p>
+          <p class="text-dim text-sm">Drop a game or ROM anywhere, or use Scan to search a folder</p>
+        {/if}
       </div>
     </div>
   {:else}
     <div class="grid gap-4" style="grid-template-columns: repeat(auto-fill, minmax(155px, 1fr))">
       {#each games as game (game.id)}
-        <GameCard {game} on:select={e => emit('select', e.detail)} />
+        <GameCard {game} on:select={e => emit('select', e.detail)} on:update={e => emit('update', e.detail)} />
       {/each}
     </div>
   {/if}

@@ -3,6 +3,7 @@
 
 import type { ComponentType, SvelteComponent } from 'svelte'
 import type { Game } from '../types'
+import { api } from '../tauri'
 import { coverGradient, initials } from '../placeholder'
 
 /** Mounts something into a `data-slot` element; may return a clean-up function. */
@@ -15,6 +16,12 @@ export interface TemplateAction {
   value?: string
   view?: string
   src?: string
+}
+
+/** Flips a game's favourite mark; resolves to the updated game. */
+export async function toggleFavorite(game: Game): Promise<Game | null> {
+  const result = await api.setFavorite(game.id, !game.favorite)
+  return result.success && result.game ? result.game : null
 }
 
 /** A game as templates see it: the stored fields plus a few derived ones. */
