@@ -14,11 +14,13 @@
   import Sidebar from './lib/components/Sidebar.svelte'
   import GameGrid from './lib/components/GameGrid.svelte'
   import GamePage from './lib/components/GamePage.svelte'
+  import About from './lib/components/About.svelte'
+  import { initMusic } from './lib/chip/music'
   import Settings from './lib/components/Settings.svelte'
   import Scan from './lib/components/Scan.svelte'
   import DropOverlay from './lib/components/DropOverlay.svelte'
 
-  type View = 'library' | 'scan' | 'settings'
+  type View = 'library' | 'scan' | 'settings' | 'about'
 
   let games: Game[] = []
   let view: View = 'library'
@@ -82,7 +84,7 @@
   }
 
   // ── Keyboard and controller navigation ────────────────────────────────
-  const SECTIONS = ['library', 'favorites', 'scan', 'settings'] as const
+  const SECTIONS = ['library', 'favorites', 'scan', 'settings', 'about'] as const
   /** The game whose page was opened last, to put focus back on its card. */
   let lastOpenedId = ''
 
@@ -138,14 +140,15 @@
       if ($platform.os !== 'android') return
       try { backButton = await onBackButtonPress(() => { if (!goBack()) exit(0) }) } catch { /* the default stays */ }
     })
-    return () => { stopNav(); stopBack(); backButton?.unregister() }
+    const stopMusic = initMusic()
+    return () => { stopNav(); stopBack(); stopMusic(); backButton?.unregister() }
   })
 
   // ── Narrow screens: the sidebar is a drawer behind a menu button ───────
   let drawer = false
   $: if ($wide) drawer = false
   $: title = selectedGame ? selectedGame.name
-    : view === 'scan' ? 'Scan' : view === 'settings' ? 'Settings' : favoritesOnly ? 'Favorites' : 'Library'
+    : view === 'scan' ? 'Scan' : view === 'settings' ? 'Settings' : view === 'about' ? 'About' : favoritesOnly ? 'Favorites' : 'Library'
 
   /** Choosing something in the drawer closes it; typing in its search box does not. */
   function drawerClick(e: MouseEvent) {
@@ -269,6 +272,8 @@
         on:updated={e => { loadGames(); say(`Updated ${e.detail} ${e.detail === 1 ? 'game' : 'games'}`) }} />
     {:else if view === 'settings'}
       <Settings />
+    {:else if view === 'about'}
+      <About />
     {:else}
       <GameGrid games={filtered} total={games.length} on:select={e => { openGame(e.detail); refocus('[data-nav-default]') }} on:update={e => handleGameUpdate(e.detail)} />
     {/if}
