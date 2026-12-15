@@ -75,7 +75,7 @@ jobs:
       # Launcher icon. Android shows only the middle of an adaptive icon and
       # fills the rest of its shape with a background colour, so the icon is
       # prepared for that (src-tauri/icons/android-adaptive): the whole logo
-      # inside the visible part, on the app's dark colour.
+      # inside the visible part, on white (on a dark background the logo was hard to see).
       #
       # A plain transparent PNG without the adaptive layers was tried
       # (src-tauri/icons/android): the launcher it was tested on (HyperOS,
