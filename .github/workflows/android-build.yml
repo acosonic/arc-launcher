@@ -72,10 +72,12 @@ jobs:
       - name: Generate the Android project
         run: npx tauri android init --ci
 
+      # Android shows only the middle of a launcher icon and fills the rest
+      # of its shape with a background colour, so the icon is prepared for
+      # that (src-tauri/icons/android): the whole logo inside the visible
+      # part, on the app's dark colour.
       - name: Use the app icon
-        run: |
-          npx tauri icon design/arc-raketa-kratka-krila.svg -o "$RUNNER_TEMP/icons"
-          cp -r "$RUNNER_TEMP/icons/android/." src-tauri/gen/android/app/src/main/res/
+        run: cp -r src-tauri/icons/android/. src-tauri/gen/android/app/src/main/res/
 
       - name: Build the .apk
         run: npx tauri android build --apk --target aarch64 --ci
