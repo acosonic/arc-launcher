@@ -145,6 +145,15 @@
 
   footer { margin-top: 96px; border-top: 1px solid var(--border); padding: 32px 0 48px; color: var(--muted); font-size: 14px; }
   footer .wrap { display: flex; flex-wrap: wrap; gap: 12px 28px; justify-content: space-between; }
+
+  #music-btn {
+    background: none; border: 1px solid var(--border); color: var(--dim);
+    border-radius: 7px; padding: 4px 11px; font-size: 15px; cursor: pointer;
+    transition: color .15s, background .15s, border-color .15s; line-height: 1.4;
+    font-family: inherit; display: inline-flex; align-items: center; gap: 5px;
+  }
+  #music-btn:hover { color: var(--text); border-color: var(--dim); }
+  #music-btn.on { color: var(--accent-h); border-color: var(--accent); background: rgba(108,99,255,.12); }
 </style>
 </head>
 <body>
@@ -158,6 +167,7 @@
       <a class="opt" href="#android">Android</a>
       <a href="#download">Download</a>
       <a href="https://github.com/acosonic/arc-launcher">GitHub</a>
+      <button id="music-btn" onclick="toggleMusic(this)" title="Play chiptune music" aria-label="Toggle music">♪</button>
     </nav>
   </div>
 </header>
@@ -486,6 +496,170 @@
       })
       .catch(function () {});
   })();
+</script>
+<script>
+// Chiptune engine — ported from src/lib/chip/ (Synth + song "Liftoff").
+// No samples, no files; every sound is synthesised with Web Audio.
+(function () {
+  // ── Song data ────────────────────────────────────────────────────────────
+  var BPM = 126, STEPS = 16;
+  var stepSec = function () { return 60 / BPM / 4; };
+  var barSec  = function () { return stepSec() * STEPS; };
+
+  var SEMI = { C:0,'C#':1,D:2,'D#':3,E:4,F:5,'F#':6,G:7,'G#':8,A:9,'A#':10,B:11 };
+  function freq(note) {
+    var m = /^([A-G]#?)(-?\d)$/.exec(note);
+    var midi = SEMI[m[1]] + (Number(m[2]) + 1) * 12;
+    return 440 * Math.pow(2, (midi - 69) / 12);
+  }
+
+  var AM = { chord:['A3','C4','E4'], bass:'A1' };
+  var F  = { chord:['A3','C4','F4'], bass:'F1' };
+  var C  = { chord:['G3','C4','E4'], bass:'C2' };
+  var G  = { chord:['G3','B3','D4'], bass:'G1' };
+  var E  = { chord:['G#3','B3','E4'], bass:'E1' };
+  function mk(base, extra) { return Object.assign({}, base, extra); }
+
+  var SONG = [
+    mk(AM), mk(F), mk(C), mk(G,{fill:true}),
+    mk(AM,{lead:[[0,'E5',3],[3,'A5',3],[6,'G5',2],[8,'E5',4],[12,'C5',2],[14,'D5',2]]}),
+    mk(F, {lead:[[0,'C5',3],[3,'F5',3],[6,'E5',2],[8,'C5',4],[12,'A4',4]]}),
+    mk(C, {lead:[[0,'E5',3],[3,'G5',3],[6,'E5',2],[8,'C5',2],[10,'D5',2],[12,'E5',4]]}),
+    mk(G, {lead:[[0,'D5',6],[6,'B4',2],[8,'D5',2],[10,'G5',2],[12,'F5',2],[14,'D5',2]]}),
+    mk(AM,{lead:[[0,'E5',3],[3,'A5',3],[6,'C6',2],[8,'B5',2],[10,'A5',2],[12,'G5',2],[14,'E5',2]]}),
+    mk(F, {lead:[[0,'F5',3],[3,'A5',3],[6,'C6',2],[8,'A5',4],[12,'F5',4]]}),
+    mk(G, {lead:[[0,'G5',2],[2,'B5',2],[4,'D6',4],[8,'B5',2],[10,'G5',2],[12,'D5',4]]}),
+    mk(E, {lead:[[0,'E5',4],[4,'G#5',4],[8,'B5',4],[12,'E6',4]],fill:true}),
+    mk(AM,{lead:[[0,'A4',6],[6,'C5',2],[8,'E5',8]]}),
+    mk(F, {lead:[[0,'F4',6],[6,'A4',2],[8,'C5',8]]}),
+    mk(C, {lead:[[0,'G4',6],[6,'C5',2],[8,'E5',4],[12,'G5',4]]}),
+    mk(E, {lead:[[0,'G#4',4],[4,'B4',4],[8,'E5',4],[12,'B4',2],[14,'G#4',2]],fill:true}),
+  ];
+
+  // ── Synthesiser ──────────────────────────────────────────────────────────
+  function pwave(ctx, duty) {
+    var n = 32, real = new Float32Array(n), imag = new Float32Array(n);
+    for (var k = 1; k < n; k++) {
+      real[k] = (2 / (k * Math.PI)) * Math.sin(2 * Math.PI * k * duty);
+      imag[k] = (2 / (k * Math.PI)) * (1 - Math.cos(2 * Math.PI * k * duty));
+    }
+    return ctx.createPeriodicWave(real, imag);
+  }
+
+  function Synth(ctx, dest) {
+    this.ctx = ctx;
+    this.out = ctx.createGain(); this.out.gain.value = 0.5;
+    var lim = ctx.createDynamicsCompressor();
+    lim.threshold.value = -10; lim.ratio.value = 12;
+    this.out.connect(lim).connect(dest);
+    this.lead = pwave(ctx, 0.3); this.thin = pwave(ctx, 0.12);
+    var len = Math.floor(ctx.sampleRate * 0.5);
+    this.noise = ctx.createBuffer(1, len, ctx.sampleRate);
+    var d = this.noise.getChannelData(0), seed = 22222;
+    for (var i = 0; i < len; i++) { seed = (seed * 1103515245 + 12345) & 0x7fffffff; d[i] = seed / 0x3fffffff - 1; }
+    this.echo = ctx.createDelay(1); this.echo.delayTime.value = stepSec() * 3;
+    var fb = ctx.createGain(); fb.gain.value = 0.3;
+    var wet = ctx.createGain(); wet.gain.value = 0.35;
+    this.echo.connect(fb).connect(this.echo); this.echo.connect(wet).connect(this.out);
+    this._filt = null;
+  }
+  Synth.prototype.tone = function (wave, hz, at, len, lv, to) {
+    var ctx = this.ctx; to = to || this.out;
+    var osc = ctx.createOscillator();
+    if (typeof wave === 'string') osc.type = wave; else osc.setPeriodicWave(wave);
+    osc.frequency.setValueAtTime(hz, at);
+    var g = ctx.createGain();
+    g.gain.setValueAtTime(0, at);
+    g.gain.linearRampToValueAtTime(lv, at + 0.006);
+    g.gain.setValueAtTime(lv, at + Math.max(0.006, len - 0.03));
+    g.gain.linearRampToValueAtTime(0, at + len);
+    osc.connect(g).connect(to); osc.start(at); osc.stop(at + len + 0.02);
+    return osc;
+  };
+  Synth.prototype.hit = function (at, len, lv, cut, type) {
+    var ctx = this.ctx, src = ctx.createBufferSource(); src.buffer = this.noise;
+    var flt = ctx.createBiquadFilter(); flt.type = type; flt.frequency.value = cut;
+    var g = ctx.createGain(); g.gain.setValueAtTime(lv, at); g.gain.exponentialRampToValueAtTime(0.001, at + len);
+    src.connect(flt).connect(g).connect(this.out); src.start(at); src.stop(at + len + 0.02);
+  };
+  Synth.prototype.kick = function (at) {
+    var ctx = this.ctx, osc = ctx.createOscillator(); osc.type = 'triangle';
+    osc.frequency.setValueAtTime(170, at); osc.frequency.exponentialRampToValueAtTime(45, at + 0.09);
+    var g = ctx.createGain(); g.gain.setValueAtTime(0.55, at); g.gain.exponentialRampToValueAtTime(0.001, at + 0.16);
+    osc.connect(g).connect(this.out); osc.start(at); osc.stop(at + 0.2);
+  };
+  Synth.prototype.bassFilter = function () {
+    if (!this._filt) {
+      this._filt = this.ctx.createBiquadFilter(); this._filt.type = 'lowpass';
+      this._filt.frequency.value = 900; this._filt.Q.value = 4; this._filt.connect(this.out);
+    }
+    return this._filt;
+  };
+  Synth.prototype.bar = function (bar, at) {
+    var ctx = this.ctx, step = stepSec(), root = freq(bar.bass);
+    for (var s = 0; s < STEPS; s += 2)
+      this.tone('sawtooth', s % 4 === 0 ? root : root * 2, at + s * step, step * 1.7, 0.2, this.bassFilter());
+    var arp = ctx.createOscillator(); arp.setPeriodicWave(this.thin);
+    var ag = ctx.createGain(); ag.gain.value = 0; var third = step / 3;
+    for (var s = 0; s < STEPS; s++) {
+      for (var i = 0; i < 3; i++) arp.frequency.setValueAtTime(freq(bar.chord[(s + i) % 3]) * 2, at + s * step + i * third);
+      ag.gain.setValueAtTime(0.085, at + s * step); ag.gain.linearRampToValueAtTime(0.03, at + (s + 1) * step - 0.002);
+    }
+    ag.gain.setValueAtTime(0, at + STEPS * step); arp.connect(ag).connect(this.out); arp.start(at); arp.stop(at + STEPS * step + 0.02);
+    var lead = bar.lead || [];
+    for (var li = 0; li < lead.length; li++) {
+      var sl = lead[li][0], name = lead[li][1], ll = lead[li][2], start = at + sl * step;
+      var osc = this.tone(this.lead, freq(name), start, ll * step * 0.95, 0.17);
+      this.tone(this.lead, freq(name), start, ll * step * 0.6, 0.1, this.echo);
+      if (ll >= 4) {
+        var lfo = ctx.createOscillator(); lfo.frequency.value = 6;
+        var dep = ctx.createGain(); dep.gain.setValueAtTime(0, start); dep.gain.linearRampToValueAtTime(freq(name) * 0.012, start + step * 2);
+        lfo.connect(dep).connect(osc.frequency); lfo.start(start); lfo.stop(start + ll * step);
+      }
+    }
+    for (var s = 0; s < STEPS; s++) {
+      var t = at + s * step;
+      if (s % 8 === 0 || s === 10) this.kick(t);
+      if (s % 8 === 4) this.hit(t, 0.13, 0.3, 1800, 'bandpass');
+      if (s % 2 === 1) this.hit(t, 0.03, 0.09, 7000, 'highpass');
+      if (bar.fill && s >= 12) this.hit(t, 0.07, 0.22, 1200 + (s - 12) * 500, 'bandpass');
+    }
+  };
+
+  // ── Player ───────────────────────────────────────────────────────────────
+  function Player(ctx, dest) { this.ctx = ctx; this.synth = new Synth(ctx, dest); this.timer = null; this.next = 0; this.idx = 0; }
+  Player.prototype.start = function () {
+    if (this.timer) return;
+    this.next = this.ctx.currentTime + 0.08;
+    var self = this;
+    function ahead() {
+      while (self.next < self.ctx.currentTime + 0.5) { self.synth.bar(SONG[self.idx], self.next); self.idx = (self.idx + 1) % SONG.length; self.next += barSec(); }
+    }
+    ahead(); this.timer = setInterval(ahead, 120);
+  };
+  Player.prototype.stop = function () { clearInterval(this.timer); this.timer = null; };
+
+  // ── Toggle ───────────────────────────────────────────────────────────────
+  var actx = null, master = null, player = null, on = false;
+  window.toggleMusic = function (btn) {
+    if (!on) {
+      var Ctor = window.AudioContext || window.webkitAudioContext;
+      if (!Ctor) return;
+      if (!actx) {
+        actx = new Ctor();
+        master = actx.createGain(); master.gain.value = 0.9 * 0.6 * 0.6;
+        master.connect(actx.destination);
+        player = new Player(actx, master);
+      }
+      actx.resume().catch(function(){});
+      player.start(); on = true;
+      btn.textContent = '⏸'; btn.title = 'Pause music'; btn.classList.add('on');
+    } else {
+      player.stop(); actx.suspend().catch(function(){}); on = false;
+      btn.textContent = '♪'; btn.title = 'Play chiptune music'; btn.classList.remove('on');
+    }
+  };
+})();
 </script>
 </body>
 </html>
