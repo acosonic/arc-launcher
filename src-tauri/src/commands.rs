@@ -129,7 +129,9 @@ fn run_in_emulator(emulator: &Game, rom_path: &str, rom_args: &str) -> bool {
     let program = std::path::Path::new(&emulator.executable_path);
     match emulate::start_command(emulator, program.exists(), rom_path, rom_args) {
         Start::Program { program: exe, args } => {
-            let mut cmd = std::process::Command::new(&exe);
+            // A macOS bundle is a folder: the program to run is inside it.
+            let inner = if program.is_dir() { emulate::bundle_executable(program) } else { None };
+            let mut cmd = std::process::Command::new(inner.as_deref().unwrap_or(std::path::Path::new(&exe)));
             cmd.args(args);
             if let Some(dir) = program.parent().filter(|d| d.is_dir()) {
                 cmd.current_dir(dir);

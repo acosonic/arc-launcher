@@ -8,6 +8,40 @@
 //! nearly every emulator is started from a command line.
 
 use crate::store::Game;
+use std::path::{Path, PathBuf};
+
+/// The program inside a macOS application bundle (`PCSX2.app`). A bundle is
+/// a folder and cannot be run itself; `open` could start it, but hands the
+/// ROM over as a document to open, which not every emulator acts on, while
+/// the program inside takes it as an ordinary argument.
+///
+/// The name comes from `CFBundleExecutable` in `Contents/Info.plist`; if
+/// that cannot be read (a binary plist), from the file in `Contents/MacOS`
+/// named like the bundle, or the only file there.
+pub fn bundle_executable(bundle: &Path) -> Option<PathBuf> {
+    let dir = bundle.join("Contents").join("MacOS");
+    if !dir.is_dir() {
+        return None;
+    }
+    let from_plist = std::fs::read(bundle.join("Contents").join("Info.plist")).ok().and_then(|bytes| {
+        let text = String::from_utf8_lossy(&bytes);
+        let after = &text[text.find("<key>CFBundleExecutable</key>")?..];
+        let start = after.find("<string>")? + "<string>".len();
+        let end = start + after[start..].find("</string>")?;
+        Some(after[start..end].trim().to_string())
+    });
+    if let Some(path) = from_plist.map(|name| dir.join(name)).filter(|p| p.is_file()) {
+        return Some(path);
+    }
+    if let Some(path) = bundle.file_stem().map(|stem| dir.join(stem)).filter(|p| p.is_file()) {
+        return Some(path);
+    }
+    let mut files = std::fs::read_dir(&dir).ok()?.flatten().map(|e| e.path()).filter(|p| p.is_file());
+    match (files.next(), files.next()) {
+        (Some(only), None) => Some(only),
+        _ => None,
+    }
+}
 
 /// The emulator to use for `platform`: among the library's emulators for
 /// that system, a favourite first, then the one used most recently.
@@ -85,6 +119,37 @@ mod tests {
             added_at: 0,
             last_played: None,
         }
+    }
+
+    #[test]
+    fn finds_the_program_inside_an_app_bundle() {
+        let root = std::env::temp_dir().join(format!("arc-bundle-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        let make = |name: &str, files: &[&str], plist: Option<&str>| {
+            let bundle = root.join(name);
+            std::fs::create_dir_all(bundle.join("Contents/MacOS")).unwrap();
+            for f in files {
+                std::fs::write(bundle.join("Contents/MacOS").join(f), b"x").unwrap();
+            }
+            if let Some(p) = plist {
+                std::fs::write(bundle.join("Contents/Info.plist"), p).unwrap();
+            }
+            bundle
+        };
+        // Named by Info.plist, even when the bundle is called something else.
+        let b = make("PCSX2-v2.4.0.app", &["PCSX2", "helper"],
+            Some("<plist><dict>\n<key>CFBundleExecutable</key>\n\t<string>PCSX2</string>\n</dict></plist>"));
+        assert_eq!(bundle_executable(&b), Some(b.join("Contents/MacOS/PCSX2")));
+        // No readable plist: the file named like the bundle, else the only file.
+        let b = make("Dolphin.app", &["Dolphin", "other"], Some("bplist00\u{1}\u{2}"));
+        assert_eq!(bundle_executable(&b), Some(b.join("Contents/MacOS/Dolphin")));
+        let b = make("Some Emu.app", &["emu-bin"], None);
+        assert_eq!(bundle_executable(&b), Some(b.join("Contents/MacOS/emu-bin")));
+        // Nothing to choose by, and not a bundle at all.
+        let b = make("Two.app", &["a", "b"], None);
+        assert_eq!(bundle_executable(&b), None);
+        assert_eq!(bundle_executable(&root), None);
+        let _ = std::fs::remove_dir_all(&root);
     }
 
     #[test]

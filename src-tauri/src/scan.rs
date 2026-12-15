@@ -194,7 +194,11 @@ pub fn scan(
 
         for (path, size) in files {
             let found = if path.is_dir() {
-                Some(candidate(&path, KIND_NATIVE, None, 0))
+                // An application bundle; a known emulator is offered as one.
+                Some(match platform::emulator_platform(&path) {
+                    Some(p) => candidate(&path, KIND_EMULATOR, Some(p), 0),
+                    None => candidate(&path, KIND_NATIVE, None, 0),
+                })
             } else {
                 inspect_file(&path, size, dir_has_sheet)
             };
