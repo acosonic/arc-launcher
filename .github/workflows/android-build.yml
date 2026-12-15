@@ -88,8 +88,25 @@ jobs:
           cp -r src-tauri/icons/android-adaptive/. "$RES"/
           find "$RES" -name 'ic_launcher*' | sort
 
+      # Gradle downloads its plugins and libraries on every run otherwise, and
+      # the servers refuse a runner that asks too often (429).
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('package-lock.json', 'src-tauri/Cargo.lock') }}
+          restore-keys: gradle-${{ runner.os }}-
+
       - name: Build the .apk
-        run: npx tauri android build --apk --target aarch64 --ci
+        run: |
+          # A refused download is not a fault in the code: wait and try again.
+          for attempt in 1 2 3; do
+            if npx tauri android build --apk --target aarch64 --ci; then exit 0; fi
+            echo "::warning::Build attempt $attempt failed"
+            [ "$attempt" = 3 ] || sleep $((attempt * 90))
+          done
+          exit 1
 
       - name: Sign the .apk
         env:
