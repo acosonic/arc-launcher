@@ -10,13 +10,23 @@ show the old interface.
 |------|-------|-------|
 | `screenshot-library.png` | Library, default theme | Current (retaken for v1.3.1) |
 | `screenshot-scan.png` | Scan results for `~/ArcScanTest` | Current (retaken for v1.3.1) |
-| `screenshot-game.png` | Game page (SuperTuxKart), default theme | **Outdated**: old logo, no Favorites entry, no favorite button, no Organize section |
+| `screenshot-game.png` | Game page (SuperTuxKart), default theme | Current (retaken for v1.5.0, 1920x1230) |
 | `screenshot-theme-synthwave.png` | Library, Synthwave theme | **Outdated**: old logo, no Favorites entry |
 | `screenshot-theme-paper.png` | Library, Paper (light) theme | **Outdated**: old logo, no Favorites entry |
 | `screenshot-theme-portal.png` | Library, Portal 2005 theme | **Outdated**: no Favorites, folders, tags or star column |
 | `screenshot-theme-portal-game.png` | Game page, Portal 2005 theme | **Outdated**: no favorite button, folder, tags or Organize block |
 
 All are 1280x820, the default window size, captured from the app window only.
+
+`android-library.png`, `android-game.png` and `android-scan.png` come from a
+phone (`adb exec-out screencap -p`), with the status and navigation bars
+cropped off and scaled to 720 px wide. They are also used by the website,
+`docs/index.html`, which GitHub Pages serves from this folder.
+
+**On a display scaled above 100 %, capture the whole window.** The v1.4.0
+library and game-page shots were taken on a 4K display at 200 % and hold only
+the top-left quarter of the window, so the game page looked pushed to the
+right and cut off. `screenshot-library.png` still is that capture.
 
 ## How
 

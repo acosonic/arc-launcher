@@ -16,6 +16,8 @@
 
 ~10 MB binary. No Electron, no Chromium, no web server — a native app using the system WebView.
 
+**[Website](https://acosonic.github.io/arc-launcher/)** · **[Download](https://github.com/acosonic/arc-launcher/releases/latest)**
+
 ![Arc Launcher library](docs/screenshot-library.png)
 
 </div>
@@ -45,6 +47,12 @@
 | Game page | Scan |
 |---|---|
 | ![Game page](docs/screenshot-game.png) | ![Scan](docs/screenshot-scan.png) |
+
+### Android
+
+| Library | Game page | Installed games |
+|:---:|:---:|:---:|
+| <img src="docs/android-library.png" width="240" alt="Library on a phone"> | <img src="docs/android-game.png" width="240" alt="Game page on a phone"> | <img src="docs/android-scan.png" width="240" alt="Installed games on a phone"> |
 
 ## 🎨 Themes
 
