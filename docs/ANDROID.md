@@ -22,15 +22,15 @@ Open the menu, choose **Scan** and tap **Find installed games**. The apps
 their developers marked as games are ticked; **Show all apps** lists the
 rest, for games that are not marked. **Add** puts them in the library with
 the name and icon they have on the device, and **Play** starts them.
-**Refresh** on a game's page looks up cover art and a description by name;
-for mobile games that often finds nothing, or the wrong game, which is why
-it is not done on its own.
+**Refresh** on a game's page fetches its details again.
 
 The app sees only which apps have a home-screen icon, nothing about what
 they contain.
 
-When a game is added, its description and genre are read from its Google
-Play page, found by the app's package name. That request goes from the
+When a game is added, its pictures, trailer, description and genre are read
+from its Google Play page, found by the app's package name. **Update
+pictures and details** in Scan does that again for the games already in
+the library. That request goes from the
 device to Google and carries only that name.
 
 ## Game files and ROMs
