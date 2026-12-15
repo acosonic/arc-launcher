@@ -30,3 +30,24 @@ describe('the song', () => {
     }
   })
 })
+
+import { CELL, GLYPH_H, GLYPH_W, glyphs, hasGlyph, textWidth } from './font'
+
+describe('the dot-matrix font', () => {
+  it('has well-formed glyphs for everything the About screen writes', () => {
+    for (const [ch, cells] of Object.entries(glyphs())) {
+      expect(cells.length, ch).toBe(GLYPH_W * GLYPH_H)
+      expect(/^[#.]+$/.test(cells), ch).toBe(true)
+      expect(cells.includes('#'), ch).toBe(true)
+    }
+    const used = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 .,:!"\'*-+/?()■□▶'
+    for (const ch of used) expect(hasGlyph(ch), ch).toBe(true)
+    expect(hasGlyph('~')).toBe(false)
+  })
+
+  it('measures text', () => {
+    expect(textWidth('')).toBe(0)
+    expect(textWidth('A')).toBe(GLYPH_W)
+    expect(textWidth('AB', 3)).toBe((CELL * 2 - 1) * 3)
+  })
+})
