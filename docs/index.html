@@ -47,7 +47,46 @@
   .hero > * { position: relative; }
   /* The sky behind the hero: stars, two planets and meteors, drawn on a canvas. */
   .hero > canvas.sky { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-  .hero .logo { display: block; width: 120px; height: 120px; overflow: visible; margin: 0 auto 20px; filter: drop-shadow(0 12px 30px rgba(108,99,255,.45)); animation: hover 5s ease-in-out infinite; }
+  .launch-pad { display: block; position: relative; width: 120px; height: 120px; margin: 0 auto 20px; cursor: pointer; }
+  .hero .logo { display: block; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 12px 30px rgba(108,99,255,.45)); animation: hover 5s ease-in-out infinite; }
+  .launch-hint {
+    position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); padding: 0 0 12px;
+    display: flex; align-items: center; gap: 8px; font-size: 13px; white-space: nowrap; color: #e2deff;
+    opacity: 0; transition: opacity .22s; pointer-events: none;
+  }
+  .launch-pad:is(:hover, :focus-within, .tease, .typing) .launch-hint { opacity: 1; pointer-events: auto; }
+  .launch-key {
+    position: relative; font: 600 16px/1.55 monospace; letter-spacing: .12em;
+    padding: 0 7px 0 9px; background: #211d37; color: #b9afff;
+    border: 1px solid #696194; border-radius: 6px; box-shadow: 0 2px #49426c;
+  }
+  #launch-code {
+    position: absolute; inset: 0; width: 100%; height: 100%; padding: inherit; border: 0;
+    background: transparent; color: #ffbf7e; font: inherit; letter-spacing: inherit; border-radius: inherit;
+  }
+  #launch-code:focus { outline: 2px solid #a99bff; outline-offset: 2px; }
+  .in-flight .launch-pad { pointer-events: none; }
+  .in-flight .launch-hint { display: none; }
+  #flight {
+    position: fixed; inset: 0; z-index: 20; pointer-events: none; overflow: hidden;
+  }
+  #ship {
+    position: absolute; top: 0; left: 0; width: clamp(86px, 12vw, 112px); aspect-ratio: 1;
+    pointer-events: auto; touch-action: none; user-select: none; cursor: grab;
+    filter: drop-shadow(0 2px 4px #150f3d) drop-shadow(0 0 10px #7d5fff88);
+  }
+  #ship:active { cursor: grabbing; }
+  .flight-panel {
+    position: absolute; bottom: calc(16px + env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%);
+    display: flex; align-items: center; gap: 14px; white-space: nowrap; pointer-events: auto;
+    background: #17171ff5; border: 1px solid #575078; box-shadow: 0 6px 30px #0008;
+    color: var(--text); font-size: 13px; padding: 6px 6px 6px 16px; border-radius: 14px;
+  }
+  .flight-panel kbd { color: #c3baff; font: bold 13px monospace; }
+  #land { pointer-events: auto; cursor: pointer; background: #5148c8; color: white; font: inherit; font-weight: 600; border: 0; border-radius: 9px; padding: 11px 15px; }
+  #land:hover { background: #665dda; }
+  #land kbd { color: #efecff; margin-left: 6px; }
+  @media (max-width: 570px), (pointer: coarse) { .flight-keys { display: none; } }
   /* The engine: three layers of flame, each stretching from the nozzle at
      its own pace, so the shape never repeats in an obvious loop. */
   .flame { transform-box: view-box; transform-origin: 256px 366px; animation: burn .5s ease-in-out infinite; }
@@ -252,76 +291,88 @@
   <div class="hero">
     <canvas class="sky" aria-hidden="true"></canvas>
     <div class="wrap">
-      <svg class="logo" viewBox="0 0 512 512" role="img" aria-label="Arc Launcher icon: a rocket lifting off through the letter A">
-        <defs>
-          <linearGradient id="arch" x1="0.25" y1="0" x2="0.52" y2="1">
-            <stop stop-color="#ad80ff"/>
-            <stop offset=".48" stop-color="#774dff"/>
-            <stop offset="1" stop-color="#5930d7"/>
-          </linearGradient>
-          <linearGradient id="inner" x2="0" y2="1">
-            <stop stop-color="#4b22ad"/>
-            <stop offset=".54" stop-color="#311575"/>
-            <stop offset="1" stop-color="#773de9"/>
-          </linearGradient>
-          <linearGradient id="red" x2=".55" y2="1">
-            <stop stop-color="#ffaf47"/>
-            <stop offset=".46" stop-color="#ff5545"/>
-            <stop offset="1" stop-color="#f41a56"/>
-          </linearGradient>
-          <linearGradient id="porcelain" x2="1" y2=".3">
-            <stop stop-color="#ffffff"/>
-            <stop offset=".47" stop-color="#fffdf8"/>
-            <stop offset="1" stop-color="#d7e7ff"/>
-          </linearGradient>
-          <linearGradient id="glass" x1=".25" y1="0" x2=".7" y2="1">
-            <stop stop-color="#69fbff"/>
-            <stop offset=".5" stop-color="#1acfff"/>
-            <stop offset="1" stop-color="#2760ee"/>
-          </linearGradient>
-          <linearGradient id="flame" x2="0" y2="1">
-            <stop stop-color="#ffb000"/>
-            <stop offset=".55" stop-color="#ff7514"/>
-            <stop offset="1" stop-color="#ff3448"/>
-          </linearGradient>
-          <clipPath id="hull">
-            <path d="M250 101Q256 94 262 101C316 157 335 235 297 330Q295 335 290 335H222Q217 335 215 330C177 235 196 157 250 101Z"/>
-          </clipPath>
-          <clipPath id="fins">
-            <path d="M206 261C147 289 124 332 105 403Q102 415 112 406Q169 349 220 335H292Q343 349 400 406Q410 415 407 403C388 332 365 289 306 261Z"/>
-          </clipPath>
-        </defs>
-        <g id="letter-a">
-          <path fill="url(#arch)" d="M198 68C221 18 291 18 314 68L489 444C496 459 488 472 472 472H456L341 312H171L56 472H40C24 472 16 459 23 444Z"/>
-          <path fill="#fff" opacity=".28" d="M77 328L198 68C221 18 291 18 314 68L346 137L306 69C282 31 230 32 207 73Z"/>
-          <path fill="url(#inner)" d="M211 129Q256 38 301 129L472 472H396C377 472 369 466 361 448L313 336H199L151 448C143 466 135 472 116 472H40Z"/>
-        </g>
-        <g id="exhaust">
-          <path class="flame f1" fill="url(#flame)" d="M231 366C210 390 203 421 224 444L231 428Q234 456 256 483Q278 456 281 428L288 444C309 421 302 390 281 366Z"/>
-          <path class="flame f2" fill="#ffde28" d="M256 455Q216 402 256 370Q296 402 256 455Z"/>
-          <path class="flame f3" fill="#fff8bc" d="M256 422Q237 393 256 374Q275 393 256 422Z"/>
-          <path fill="#301763" d="M200 322H312L295 361Q292 368 284 368H228Q220 368 217 361Z"/>
-          <path fill="#ffbb17" d="M210 333H302L295 349H217Z"/>
-        </g>
-        <g clip-path="url(#fins)">
-          <path fill="url(#red)" d="M104 261H408V410H104Z"/>
-          <path fill="#8c073d" opacity=".28" d="M206 231H306L326 261Q325 312 302 350H210Q187 312 186 261Z"/>
-        </g>
-        <g clip-path="url(#hull)">
-          <path fill="url(#porcelain)" d="M180 92H332V340H180Z"/>
-          <path fill="#adc6ff" d="M275 110Q347 228 257 335H320V110Z"/>
-          <path fill="url(#red)" d="M190 173Q256 160 322 173V90H190Z"/>
-          <path fill="#fff" opacity=".48" d="M228 148Q235 130 249 119Q237 135 234 150Q227 156 228 148Z"/>
-        </g>
-        <g id="porthole">
-          <circle cx="256" cy="235" r="44" fill="#c3d8ff"/>
-          <circle cx="256" cy="231" r="42" fill="#301763"/>
-          <circle cx="256" cy="231" r="32" fill="url(#glass)"/>
-          <path fill="#fff" opacity=".22" d="M225 239A32 32 0 0 1 287 223Q263 243 225 239Z"/>
-          <path fill="none" stroke="white" stroke-width="9" stroke-linecap="round" d="M237 226Q240 216 250 213"/>
-          <circle cx="273" cy="246" r="4" fill="#a3fdff"/>
-        </g>
-      </svg>
+      <label class="launch-pad">
+        <span class="launch-hint">
+          Type
+          <span class="launch-key">
+            <span aria-hidden="true">launch</span>
+            <input id="launch-code" aria-label="Type launch to fly the rocket" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="6">
+          </span>
+          to fly
+        </span>
+        <svg class="logo" viewBox="0 0 512 512" role="img" aria-label="Arc Launcher icon: a rocket lifting off through the letter A">
+          <defs>
+            <linearGradient id="arch" x1="0.25" y1="0" x2="0.52" y2="1">
+              <stop stop-color="#ad80ff"/>
+              <stop offset=".48" stop-color="#774dff"/>
+              <stop offset="1" stop-color="#5930d7"/>
+            </linearGradient>
+            <linearGradient id="inner" x2="0" y2="1">
+              <stop stop-color="#4b22ad"/>
+              <stop offset=".54" stop-color="#311575"/>
+              <stop offset="1" stop-color="#773de9"/>
+            </linearGradient>
+            <linearGradient id="red" x2=".55" y2="1">
+              <stop stop-color="#ffaf47"/>
+              <stop offset=".46" stop-color="#ff5545"/>
+              <stop offset="1" stop-color="#f41a56"/>
+            </linearGradient>
+            <linearGradient id="porcelain" x2="1" y2=".3">
+              <stop stop-color="#ffffff"/>
+              <stop offset=".47" stop-color="#fffdf8"/>
+              <stop offset="1" stop-color="#d7e7ff"/>
+            </linearGradient>
+            <linearGradient id="glass" x1=".25" y1="0" x2=".7" y2="1">
+              <stop stop-color="#69fbff"/>
+              <stop offset=".5" stop-color="#1acfff"/>
+              <stop offset="1" stop-color="#2760ee"/>
+            </linearGradient>
+            <linearGradient id="flame" x2="0" y2="1">
+              <stop stop-color="#ffb000"/>
+              <stop offset=".55" stop-color="#ff7514"/>
+              <stop offset="1" stop-color="#ff3448"/>
+            </linearGradient>
+            <clipPath id="hull">
+              <path d="M250 101Q256 94 262 101C316 157 335 235 297 330Q295 335 290 335H222Q217 335 215 330C177 235 196 157 250 101Z"/>
+            </clipPath>
+            <clipPath id="fins">
+              <path d="M206 261C147 289 124 332 105 403Q102 415 112 406Q169 349 220 335H292Q343 349 400 406Q410 415 407 403C388 332 365 289 306 261Z"/>
+            </clipPath>
+          </defs>
+          <g id="letter-a">
+            <path fill="url(#arch)" d="M198 68C221 18 291 18 314 68L489 444C496 459 488 472 472 472H456L341 312H171L56 472H40C24 472 16 459 23 444Z"/>
+            <path fill="#fff" opacity=".28" d="M77 328L198 68C221 18 291 18 314 68L346 137L306 69C282 31 230 32 207 73Z"/>
+            <path fill="url(#inner)" d="M211 129Q256 38 301 129L472 472H396C377 472 369 466 361 448L313 336H199L151 448C143 466 135 472 116 472H40Z"/>
+          </g>
+          <g id="rocket">
+            <g id="exhaust">
+              <path class="flame f1" fill="url(#flame)" d="M231 366C210 390 203 421 224 444L231 428Q234 456 256 483Q278 456 281 428L288 444C309 421 302 390 281 366Z"/>
+              <path class="flame f2" fill="#ffde28" d="M256 455Q216 402 256 370Q296 402 256 455Z"/>
+              <path class="flame f3" fill="#fff8bc" d="M256 422Q237 393 256 374Q275 393 256 422Z"/>
+              <path fill="#301763" d="M200 322H312L295 361Q292 368 284 368H228Q220 368 217 361Z"/>
+              <path fill="#ffbb17" d="M210 333H302L295 349H217Z"/>
+            </g>
+            <g clip-path="url(#fins)">
+              <path fill="url(#red)" d="M104 261H408V410H104Z"/>
+              <path fill="#8c073d" opacity=".28" d="M206 231H306L326 261Q325 312 302 350H210Q187 312 186 261Z"/>
+            </g>
+            <g clip-path="url(#hull)">
+              <path fill="url(#porcelain)" d="M180 92H332V340H180Z"/>
+              <path fill="#adc6ff" d="M275 110Q347 228 257 335H320V110Z"/>
+              <path fill="url(#red)" d="M190 173Q256 160 322 173V90H190Z"/>
+              <path fill="#fff" opacity=".48" d="M228 148Q235 130 249 119Q237 135 234 150Q227 156 228 148Z"/>
+            </g>
+            <g id="porthole">
+              <circle cx="256" cy="235" r="44" fill="#c3d8ff"/>
+              <circle cx="256" cy="231" r="42" fill="#301763"/>
+              <circle cx="256" cy="231" r="32" fill="url(#glass)"/>
+              <path fill="#fff" opacity=".22" d="M225 239A32 32 0 0 1 287 223Q263 243 225 239Z"/>
+              <path fill="none" stroke="white" stroke-width="9" stroke-linecap="round" d="M237 226Q240 216 250 213"/>
+              <circle cx="273" cy="246" r="4" fill="#a3fdff"/>
+            </g>
+          </g>
+        </svg>
+      </label>
       <h1>All your games.<br><em>One small launcher.</em></h1>
       <p class="lead">A fast, minimal launcher for your PC games, ROMs, emulators and Android games. About 10&nbsp;MB, no Electron, no account.</p>
       <div class="cta">
@@ -455,6 +506,15 @@
   </div>
 </footer>
 
+<div id="flight" hidden>
+  <canvas aria-hidden="true"></canvas>
+  <svg id="ship" viewBox="0 0 512 512" aria-hidden="true"></svg>
+  <div class="flight-panel">
+    <span role="status"><span class="flight-keys"><kbd>WASD</kbd> · <kbd>← ↑ ↓ →</kbd> · </span>Drag the rocket</span>
+    <button id="land" type="button">Land <kbd class="flight-keys">Esc</kbd></button>
+  </div>
+</div>
+<script src="flight.js" defer></script>
 <script>
   // The sky behind the hero. The rocket flies up, so the stars fall past
   // it: far ones slowly, near ones faster. Two planets drift by and now and
