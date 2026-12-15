@@ -6,6 +6,7 @@ use tauri_plugin_dialog::DialogExt;
 use tauri_plugin_opener::OpenerExt;
 
 use crate::browse::{self, FolderListing};
+use crate::emulate::{self, Start};
 use crate::metadata::{build_app_game, build_game, APP_SCHEME};
 use crate::scan::{self, ScanResult};
 use crate::store::{self, ApiKeys, Game};
@@ -99,33 +100,123 @@ pub async fn add_game(app: AppHandle, path: String) -> GameResult {
     GameResult { success: true, game: Some(game), error: None }
 }
 
-#[tauri::command]
-pub async fn launch_game(app: AppHandle, id: String) -> bool {
-    if let Some(mut game) = store::get_game(&app, &id) {
-        let path = game.executable_path.clone();
-        let args = game.launch_args.clone().unwrap_or_default();
-        let started = match path.strip_prefix(APP_SCHEME) {
-            // An installed Android app.
-            Some(package) => start_app(&app, package),
-            // Starting ROMs on a phone goes through emulator apps and is
-            // not built yet.
-            None if cfg!(mobile) => false,
-            None => launch_path(&app, &game.kind, &path, &args),
-        };
-        if !started {
-            return false;
-        }
-        game.last_played = Some(
-            std::time::SystemTime::now()
-                .duration_since(std::time::UNIX_EPOCH)
-                .unwrap_or_default()
-                .as_millis() as i64,
-        );
-        store::save_game(&app, game);
-        true
-    } else {
-        false
+/// Whether a game was started and, when not, what to tell the user.
+#[derive(Serialize)]
+pub struct LaunchResult {
+    pub started: bool,
+    pub message: Option<String>,
+}
+
+impl LaunchResult {
+    fn ok() -> Self {
+        LaunchResult { started: true, message: None }
     }
+    fn failed(message: impl Into<String>) -> Self {
+        LaunchResult { started: false, message: Some(message.into()) }
+    }
+}
+
+fn now_ms() -> i64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap_or_default()
+        .as_millis() as i64
+}
+
+/// Starts `emulator` with the ROM. The emulator runs from its own folder,
+/// as it does when started by hand.
+fn run_in_emulator(emulator: &Game, rom_path: &str, rom_args: &str) -> bool {
+    let program = std::path::Path::new(&emulator.executable_path);
+    match emulate::start_command(emulator, program.exists(), rom_path, rom_args) {
+        Start::Program { program: exe, args } => {
+            let mut cmd = std::process::Command::new(&exe);
+            cmd.args(args);
+            if let Some(dir) = program.parent().filter(|d| d.is_dir()) {
+                cmd.current_dir(dir);
+            }
+            cmd.spawn().is_ok()
+        }
+        Start::Shell(line) => cfg!(unix) && std::process::Command::new("sh").arg("-c").arg(&line).spawn().is_ok(),
+    }
+}
+
+#[cfg(all(test, unix))]
+mod emulator_tests {
+    use super::*;
+    use std::os::unix::fs::PermissionsExt;
+
+    /// Runs a stand-in emulator for real and checks what it was given.
+    #[test]
+    fn starts_the_emulator_with_the_rom_from_its_own_folder() {
+        let dir = std::env::temp_dir().join(format!("arc-emu-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(dir.join("emu dir")).unwrap();
+        let exe = dir.join("emu dir").join("ryujinx");
+        let out = dir.join("out.txt");
+        std::fs::write(&exe, format!("#!/bin/sh\n{{ pwd; for a in \"$@\"; do echo \"$a\"; done; }} > '{}'\n", out.display())).unwrap();
+        std::fs::set_permissions(&exe, std::fs::Permissions::from_mode(0o755)).unwrap();
+
+        let emulator = Game {
+            id: "e".into(), name: "Ryujinx".into(), executable_path: exe.to_string_lossy().into_owned(),
+            cover_url: None, background_url: None, screenshots: Vec::new(), description: None,
+            genres: Vec::new(), release_year: None, metacritic: None, youtube_video_id: None,
+            youtube_search_query: None, platform: None, kind: "emulator".into(),
+            emu_platform: Some("Nintendo Switch".into()), icon: None,
+            launch_args: Some("--fullscreen".into()), favorite: false, folder: None,
+            tags: Vec::new(), added_at: 0, last_played: None,
+        };
+        assert!(run_in_emulator(&emulator, "/roms/Mario Kart 8.nsp", ""));
+
+        let mut text = String::new();
+        for _ in 0..100 {
+            text = std::fs::read_to_string(&out).unwrap_or_default();
+            if text.lines().count() >= 3 { break; }
+            std::thread::sleep(std::time::Duration::from_millis(30));
+        }
+        let lines: Vec<&str> = text.lines().collect();
+        assert_eq!(lines.len(), 3, "output: {text:?}");
+        assert!(lines[0].ends_with("emu dir"), "ran in {}", lines[0]);
+        assert_eq!(&lines[1..], ["--fullscreen", "/roms/Mario Kart 8.nsp"]);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+}
+
+#[tauri::command]
+pub async fn launch_game(app: AppHandle, id: String) -> LaunchResult {
+    let Some(mut game) = store::get_game(&app, &id) else {
+        return LaunchResult::failed("This game is no longer in the library.");
+    };
+    let path = game.executable_path.clone();
+    let args = game.launch_args.clone().unwrap_or_default();
+
+    if let Some(package) = path.strip_prefix(APP_SCHEME) {
+        // An installed Android app.
+        if !start_app(&app, package) {
+            return LaunchResult::failed(format!("Could not start {}. Is it still installed?", game.name));
+        }
+    } else if cfg!(mobile) {
+        return LaunchResult::failed("Starting ROMs on this device is not available yet.");
+    } else if let Some(system) = game.emu_platform.clone().filter(|_| game.kind == "rom") {
+        // A ROM runs in an emulator of its system from the library.
+        let games = store::get_games(&app);
+        let Some(emulator) = emulate::pick_emulator(&games, &system) else {
+            return LaunchResult::failed(format!(
+                "No {system} emulator in the library. Add one (Scan finds emulators, or drop its program on the window) and Play will start this game in it."
+            ));
+        };
+        if !run_in_emulator(emulator, &path, &args) {
+            return LaunchResult::failed(format!("Could not start {} ({}).", emulator.name, emulator.executable_path));
+        }
+        let mut used = emulator.clone();
+        used.last_played = Some(now_ms());
+        store::save_game(&app, used);
+    } else if !launch_path(&app, &game.kind, &path, &args) {
+        return LaunchResult::failed(format!("Could not start {}.", game.name));
+    }
+
+    game.last_played = Some(now_ms());
+    store::save_game(&app, game);
+    LaunchResult::ok()
 }
 
 #[tauri::command]
@@ -377,15 +468,30 @@ pub async fn add_installed_apps(app: AppHandle, apps: Vec<AppChoice>) -> Vec<Gam
     let keys = store::get_api_keys(&app);
     let known: std::collections::HashSet<String> =
         store::get_games(&app).into_iter().map(|g| g.executable_path).collect();
+    let wanted: Vec<AppChoice> = apps
+        .into_iter()
+        .filter(|c| !known.contains(&format!("{}{}", APP_SCHEME, c.package)))
+        .collect();
+    // Each app's store page is fetched; a few at a time keeps a long list quick.
     let mut added = Vec::new();
-    for choice in apps {
-        if known.contains(&format!("{}{}", APP_SCHEME, choice.package)) {
-            continue;
+    for batch in wanted.chunks(6) {
+        let mut tasks = tokio::task::JoinSet::new();
+        for (i, choice) in batch.iter().enumerate() {
+            let icon = app_icon(&app, &choice.package);
+            let (package, label, keys) = (choice.package.clone(), choice.label.clone(), keys.clone());
+            tasks.spawn(async move { (i, build_app_game(&package, &label, icon, &keys, false).await) });
         }
-        let icon = app_icon(&app, &choice.package);
-        let game = build_app_game(&choice.package, &choice.label, icon, &keys, false).await;
-        store::save_game(&app, game.clone());
-        added.push(game);
+        let mut games: Vec<(usize, Game)> = Vec::new();
+        while let Some(done) = tasks.join_next().await {
+            if let Ok(pair) = done {
+                games.push(pair);
+            }
+        }
+        games.sort_by_key(|(i, _)| *i);
+        for (_, game) in games {
+            store::save_game(&app, game.clone());
+            added.push(game);
+        }
     }
     added
 }

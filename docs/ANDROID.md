@@ -29,6 +29,10 @@ it is not done on its own.
 The app sees only which apps have a home-screen icon, nothing about what
 they contain.
 
+When a game is added, its description and genre are read from its Google
+Play page, found by the app's package name. That request goes from the
+device to Google and carries only that name.
+
 ## Game files and ROMs
 
 In **Scan**, the first time tap **Allow access**.

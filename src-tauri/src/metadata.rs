@@ -204,14 +204,87 @@ pub async fn find_youtube(name: &str, yt_key: &str) -> (Option<String>, String) 
     (video_id, query)
 }
 
+/// What an app's Google Play page says about it.
+#[derive(Debug, PartialEq, Default)]
+pub struct StoreInfo {
+    pub description: Option<String>,
+    /// From the store category, e.g. "Sports" for GAME_SPORTS.
+    pub genre: Option<String>,
+    /// The app's icon.
+    pub image: Option<String>,
+}
+
+/// "GAME_ROLE_PLAYING" -> "Role Playing"; a bare "GAME" gives nothing.
+fn store_genre(category: &str) -> Option<String> {
+    let words: Vec<String> = category
+        .trim_start_matches("GAME_")
+        .split('_')
+        .filter(|w| !w.is_empty() && *w != "GAME")
+        .map(|w| {
+            let lower = w.to_lowercase();
+            let mut c = lower.chars();
+            c.next().map(|f| f.to_uppercase().collect::<String>() + c.as_str()).unwrap_or_default()
+        })
+        .collect();
+    (!words.is_empty()).then(|| words.join(" "))
+}
+
+/// Reads the schema.org description of the app that a Play page carries for
+/// search engines (a JSON block of type SoftwareApplication). That block is
+/// the documented, machine-readable part of the page; the rest is not read.
+pub fn parse_play_store(html: &str) -> Option<StoreInfo> {
+    let mut rest = html;
+    while let Some(at) = rest.find("application/ld+json") {
+        rest = &rest[at..];
+        let start = rest.find('>')? + 1;
+        let end = start + rest[start..].find("</script>")?;
+        let block = &rest[start..end];
+        rest = &rest[end..];
+        let Ok(v) = serde_json::from_str::<serde_json::Value>(block) else { continue };
+        if v.get("@type").and_then(|t| t.as_str()) != Some("SoftwareApplication") {
+            continue;
+        }
+        let text = |key: &str| v.get(key).and_then(|x| x.as_str()).map(str::trim).filter(|s| !s.is_empty()).map(String::from);
+        return Some(StoreInfo {
+            description: text("description"),
+            genre: text("applicationCategory").as_deref().and_then(store_genre),
+            image: text("image"),
+        });
+    }
+    None
+}
+
+/// Looks an installed app up on Google Play by its package name, which
+/// identifies it exactly (a lookup by name can find a different game).
+/// None when the app is not on Play or the page cannot be read.
+pub async fn fetch_play_store(package: &str) -> Option<StoreInfo> {
+    let client = reqwest::Client::builder()
+        .timeout(std::time::Duration::from_secs(10))
+        .build()
+        .ok()?;
+    let res = client
+        .get("https://play.google.com/store/apps/details")
+        .query(&[("id", package), ("hl", "en")])
+        .header("User-Agent", "Mozilla/5.0 (Linux; Android 14) ArcLauncher")
+        .send()
+        .await
+        .ok()?;
+    if !res.status().is_success() {
+        return None;
+    }
+    parse_play_store(&res.text().await.ok()?)
+}
+
 pub const KIND_ANDROID: &str = "android";
 pub const APP_SCHEME: &str = "android-app://";
 
 /// A library entry for an installed Android app. Its name and icon come from
-/// the device. With `lookup`, cover art and a description are also looked up
-/// online by name; that is left to the user (the Refresh button), because a
-/// mobile game often has no entry, or shares its name with something else.
+/// the device; its description and genre from its Google Play page. With
+/// `lookup`, cover art and screenshots are also looked up by name; that is
+/// left to the user (the Refresh button), because a mobile game often has no
+/// entry there, or shares its name with something else.
 pub async fn build_app_game(package: &str, label: &str, icon: Option<String>, keys: &ApiKeys, lookup: bool) -> Game {
+    let store = fetch_play_store(package).await.unwrap_or_default();
     let (meta, yt_id, yt_query) = if lookup {
         let mut meta = fetch_rawg(label, &keys.rawg).await;
         if meta.is_none() {
@@ -233,8 +306,12 @@ pub async fn build_app_game(package: &str, label: &str, icon: Option<String>, ke
         cover_url: meta.as_ref().and_then(|r| r.cover_url.clone()),
         background_url: meta.as_ref().and_then(|r| r.background_url.clone()),
         screenshots: meta.as_ref().map(|r| r.screenshots.clone()).unwrap_or_default(),
-        description: meta.as_ref().and_then(|r| r.description.clone()),
-        genres: meta.as_ref().map(|r| r.genres.clone()).unwrap_or_default(),
+        description: meta.as_ref().and_then(|r| r.description.clone()).or(store.description),
+        genres: meta
+            .as_ref()
+            .map(|r| r.genres.clone())
+            .filter(|g| !g.is_empty())
+            .unwrap_or_else(|| store.genre.into_iter().collect()),
         release_year: meta.as_ref().and_then(|r| r.release_year),
         metacritic: meta.as_ref().and_then(|r| r.metacritic),
         youtube_video_id: yt_id,
@@ -242,7 +319,7 @@ pub async fn build_app_game(package: &str, label: &str, icon: Option<String>, ke
         platform: Some("Android".into()),
         kind: KIND_ANDROID.to_string(),
         emu_platform: None,
-        icon,
+        icon: icon.or(store.image),
         launch_args: None,
         favorite: false,
         folder: None,
@@ -293,5 +370,38 @@ pub async fn build_game(path: String, keys: &ApiKeys) -> Game {
         tags: Vec::new(),
         added_at: now,
         last_played: None,
+    }
+}
+
+#[cfg(test)]
+mod store_tests {
+    use super::*;
+
+    #[test]
+    fn reads_the_app_block_of_a_play_page() {
+        let html = r#"<html><head>
+            <script type="application/ld+json" nonce="x">{"@type":"Organization","name":"Other"}</script>
+            <script type="application/ld+json" nonce="y">{"@context":"https://schema.org","@type":"SoftwareApplication",
+              "name":"8 Ball Pool","description":" Play online pool! ","applicationCategory":"GAME_SPORTS",
+              "image":"https://play-lh.googleusercontent.com/abc"}</script></head></html>"#;
+        assert_eq!(
+            parse_play_store(html),
+            Some(StoreInfo {
+                description: Some("Play online pool!".into()),
+                genre: Some("Sports".into()),
+                image: Some("https://play-lh.googleusercontent.com/abc".into()),
+            })
+        );
+        assert_eq!(parse_play_store("<html>not found</html>"), None);
+        assert_eq!(parse_play_store(r#"<script type="application/ld+json">{broken</script>"#), None);
+    }
+
+    #[test]
+    fn turns_store_categories_into_genres() {
+        assert_eq!(store_genre("GAME_ROLE_PLAYING").as_deref(), Some("Role Playing"));
+        assert_eq!(store_genre("GAME_ACTION").as_deref(), Some("Action"));
+        assert_eq!(store_genre("PRODUCTIVITY").as_deref(), Some("Productivity"));
+        assert_eq!(store_genre("GAME"), None);
+        assert_eq!(store_genre(""), None);
     }
 }

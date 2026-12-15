@@ -34,9 +34,9 @@ export async function launch(game: Game) {
     say(game.kind === 'android' ? 'Android apps can only be started on an Android device.' : 'Starting this kind of game is not available on this system yet.')
     return false
   }
-  const started = await api.launchGame(game.id)
-  if (!started && get(platform).mobile) say(`Could not start ${game.name}. Is it still installed?`)
-  return started
+  const result = await api.launchGame(game.id)
+  if (!result.started) say(result.message ?? `Could not start ${game.name}.`, 8000)
+  return result.started
 }
 
 // The on-screen keyboard: keep the app inside the part of the window that is

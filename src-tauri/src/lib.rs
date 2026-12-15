@@ -1,5 +1,6 @@
 mod browse;
 mod commands;
+mod emulate;
 mod metadata;
 mod platform;
 mod scan;
