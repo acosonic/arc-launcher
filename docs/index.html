@@ -220,10 +220,8 @@
   .dm-pbg { position:absolute; inset:0; z-index:0; background-size:cover; background-position:center top; filter:blur(28px); opacity:.18; pointer-events:none; transform:scale(1.06); }
   .dm-gscroll { position:relative; z-index:1; }
   /* screenshots strip */
-  .dm-shots { display:flex; gap:8px; overflow-x:auto; padding-bottom:6px; margin-bottom:24px; scrollbar-width:thin; scrollbar-color:var(--border) transparent; }
-  .dm-shots::-webkit-scrollbar { height:4px; }
-  .dm-shots::-webkit-scrollbar-track { background:transparent; }
-  .dm-shots::-webkit-scrollbar-thumb { background:var(--border); border-radius:2px; }
+  .dm-shots { display:flex; gap:8px; overflow-x:auto; padding-bottom:2px; margin-bottom:24px; scrollbar-width:none; }
+  .dm-shots::-webkit-scrollbar { display:none; }
   .dm-shot { flex-shrink:0; width:198px; border-radius:7px; overflow:hidden; cursor:pointer; border:1px solid var(--border); transition:transform .15s,box-shadow .15s; }
   .dm-shot:hover { transform:scale(1.04); box-shadow:0 8px 24px rgba(0,0,0,.55); }
   .dm-shot img { width:100%; height:auto; display:block; max-width:none; }
