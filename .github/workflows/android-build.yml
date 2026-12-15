@@ -72,22 +72,20 @@ jobs:
       - name: Generate the Android project
         run: npx tauri android init --ci
 
-      # Launcher icon: a plain transparent PNG and nothing else (no adaptive
-      # icon, no round icon), to see whether the launcher keeps it as it is.
-      # The adaptive version (whole logo on a dark background) is kept in
-      # src-tauri/icons/android-adaptive.
+      # Launcher icon. Android shows only the middle of an adaptive icon and
+      # fills the rest of its shape with a background colour, so the icon is
+      # prepared for that (src-tauri/icons/android-adaptive): the whole logo
+      # inside the visible part, on the app's dark colour.
+      #
+      # A plain transparent PNG without the adaptive layers was tried
+      # (src-tauri/icons/android): the launcher it was tested on (HyperOS,
+      # Android 16) does not keep the transparency, it puts the PNG on a
+      # white plate of its own.
       - name: Use the app icon
         run: |
           RES=src-tauri/gen/android/app/src/main/res
-          MANIFEST=src-tauri/gen/android/app/src/main/AndroidManifest.xml
-          rm -rf "$RES"/mipmap-anydpi-v26
           find "$RES" -name 'ic_launcher*' -delete
-          cp -r src-tauri/icons/android/. "$RES"/
-          sed -i -E 's/[[:space:]]*android:roundIcon="[^"]*"//' "$MANIFEST"
-          echo "Icon attributes in the manifest:"; grep -n 'android:icon\|roundIcon' "$MANIFEST" || true
-          if grep -q roundIcon "$MANIFEST"; then echo "roundIcon is still there"; exit 1; fi
-          # Nothing else may still refer to the files that were removed.
-          if grep -rn 'ic_launcher_\(foreground\|background\|round\)' "$RES" "$MANIFEST"; then echo "A removed icon is still referred to"; exit 1; fi
+          cp -r src-tauri/icons/android-adaptive/. "$RES"/
           find "$RES" -name 'ic_launcher*' | sort
 
       - name: Build the .apk
