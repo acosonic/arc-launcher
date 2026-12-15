@@ -112,6 +112,8 @@ jobs:
       - name: Check the .apk
         run: |
           "$TOOLS/apksigner" verify --verbose "$APK" | head -8
+          # Which key signed it: this must stay the same from release to release.
+          "$TOOLS/apksigner" verify --print-certs "$APK" | grep -E "certificate (DN|SHA-256)"
           "$TOOLS/aapt2" dump badging "$APK" | grep -E "^package:|sdkVersion|uses-permission|native-code|application-label:"
           "$TOOLS/aapt2" dump badging "$APK" | grep -q "MANAGE_EXTERNAL_STORAGE" || { echo "The storage permission is missing from the manifest"; exit 1; }
           unzip -l "$APK" | grep -E 'lib/arm64-v8a/.*\.so' || { echo "No native library in the .apk"; exit 1; }
