@@ -45,7 +45,20 @@
                 radial-gradient(ellipse at 72% 55%, rgba(255,122,69,.10), transparent 55%);
   }
   .hero > * { position: relative; }
-  .hero .logo { width: 104px; margin: 0 auto 20px; filter: drop-shadow(0 12px 30px rgba(108,99,255,.45)); }
+  .hero .logo { display: block; width: 120px; height: 120px; overflow: visible; margin: 0 auto 20px; filter: drop-shadow(0 12px 30px rgba(108,99,255,.45)); animation: hover 5s ease-in-out infinite; }
+  /* The engine: three layers of flame, each stretching from the nozzle at
+     its own pace, so the shape never repeats in an obvious loop. */
+  .flame { transform-box: view-box; transform-origin: 256px 366px; animation: burn .5s ease-in-out infinite; }
+  .flame.f2 { animation-duration: .37s; animation-delay: -.12s; }
+  .flame.f3 { animation-duration: .29s; animation-delay: -.2s; }
+  @keyframes burn {
+    0%, 100% { transform: scale(1, 1); }
+    30% { transform: scale(.94, 1.16); }
+    55% { transform: scale(1.04, .9); }
+    80% { transform: scale(.97, 1.09); }
+  }
+  @keyframes hover { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-7px); } }
+  @media (prefers-reduced-motion: reduce) { .hero .logo, .flame { animation: none; } }
   h1 { font-size: clamp(34px, 6vw, 58px); line-height: 1.08; letter-spacing: -0.02em; margin: 0 0 18px; }
   h1 em { font-style: normal; background: linear-gradient(100deg, #a99bff, var(--accent) 45%, var(--warm)); -webkit-background-clip: text; background-clip: text; color: transparent; }
   .lead { font-size: clamp(17px, 2.2vw, 20px); color: var(--dim); max-width: 680px; margin: 0 auto 30px; }
@@ -127,7 +140,76 @@
 <main id="top">
   <div class="hero">
     <div class="wrap">
-      <img class="logo" src="logo.svg" alt="Arc Launcher icon: a rocket lifting off through the letter A">
+      <svg class="logo" viewBox="0 0 512 512" role="img" aria-label="Arc Launcher icon: a rocket lifting off through the letter A">
+        <defs>
+          <linearGradient id="arch" x1="0.25" y1="0" x2="0.52" y2="1">
+            <stop stop-color="#ad80ff"/>
+            <stop offset=".48" stop-color="#774dff"/>
+            <stop offset="1" stop-color="#5930d7"/>
+          </linearGradient>
+          <linearGradient id="inner" x2="0" y2="1">
+            <stop stop-color="#4b22ad"/>
+            <stop offset=".54" stop-color="#311575"/>
+            <stop offset="1" stop-color="#773de9"/>
+          </linearGradient>
+          <linearGradient id="red" x2=".55" y2="1">
+            <stop stop-color="#ffaf47"/>
+            <stop offset=".46" stop-color="#ff5545"/>
+            <stop offset="1" stop-color="#f41a56"/>
+          </linearGradient>
+          <linearGradient id="porcelain" x2="1" y2=".3">
+            <stop stop-color="#ffffff"/>
+            <stop offset=".47" stop-color="#fffdf8"/>
+            <stop offset="1" stop-color="#d7e7ff"/>
+          </linearGradient>
+          <linearGradient id="glass" x1=".25" y1="0" x2=".7" y2="1">
+            <stop stop-color="#69fbff"/>
+            <stop offset=".5" stop-color="#1acfff"/>
+            <stop offset="1" stop-color="#2760ee"/>
+          </linearGradient>
+          <linearGradient id="flame" x2="0" y2="1">
+            <stop stop-color="#ffb000"/>
+            <stop offset=".55" stop-color="#ff7514"/>
+            <stop offset="1" stop-color="#ff3448"/>
+          </linearGradient>
+          <clipPath id="hull">
+            <path d="M250 101Q256 94 262 101C316 157 335 235 297 330Q295 335 290 335H222Q217 335 215 330C177 235 196 157 250 101Z"/>
+          </clipPath>
+          <clipPath id="fins">
+            <path d="M206 261C147 289 124 332 105 403Q102 415 112 406Q169 349 220 335H292Q343 349 400 406Q410 415 407 403C388 332 365 289 306 261Z"/>
+          </clipPath>
+        </defs>
+        <g id="letter-a">
+          <path fill="url(#arch)" d="M198 68C221 18 291 18 314 68L489 444C496 459 488 472 472 472H456L341 312H171L56 472H40C24 472 16 459 23 444Z"/>
+          <path fill="#fff" opacity=".28" d="M77 328L198 68C221 18 291 18 314 68L346 137L306 69C282 31 230 32 207 73Z"/>
+          <path fill="url(#inner)" d="M211 129Q256 38 301 129L472 472H396C377 472 369 466 361 448L313 336H199L151 448C143 466 135 472 116 472H40Z"/>
+        </g>
+        <g id="exhaust">
+          <path class="flame f1" fill="url(#flame)" d="M231 366C210 390 203 421 224 444L231 428Q234 456 256 483Q278 456 281 428L288 444C309 421 302 390 281 366Z"/>
+          <path class="flame f2" fill="#ffde28" d="M256 455Q216 402 256 370Q296 402 256 455Z"/>
+          <path class="flame f3" fill="#fff8bc" d="M256 422Q237 393 256 374Q275 393 256 422Z"/>
+          <path fill="#301763" d="M200 322H312L295 361Q292 368 284 368H228Q220 368 217 361Z"/>
+          <path fill="#ffbb17" d="M210 333H302L295 349H217Z"/>
+        </g>
+        <g clip-path="url(#fins)">
+          <path fill="url(#red)" d="M104 261H408V410H104Z"/>
+          <path fill="#8c073d" opacity=".28" d="M206 231H306L326 261Q325 312 302 350H210Q187 312 186 261Z"/>
+        </g>
+        <g clip-path="url(#hull)">
+          <path fill="url(#porcelain)" d="M180 92H332V340H180Z"/>
+          <path fill="#adc6ff" d="M275 110Q347 228 257 335H320V110Z"/>
+          <path fill="url(#red)" d="M190 173Q256 160 322 173V90H190Z"/>
+          <path fill="#fff" opacity=".48" d="M228 148Q235 130 249 119Q237 135 234 150Q227 156 228 148Z"/>
+        </g>
+        <g id="porthole">
+          <circle cx="256" cy="235" r="44" fill="#c3d8ff"/>
+          <circle cx="256" cy="231" r="42" fill="#301763"/>
+          <circle cx="256" cy="231" r="32" fill="url(#glass)"/>
+          <path fill="#fff" opacity=".22" d="M225 239A32 32 0 0 1 287 223Q263 243 225 239Z"/>
+          <path fill="none" stroke="white" stroke-width="9" stroke-linecap="round" d="M237 226Q240 216 250 213"/>
+          <circle cx="273" cy="246" r="4" fill="#a3fdff"/>
+        </g>
+      </svg>
       <h1>All your games.<br><em>One small launcher.</em></h1>
       <p class="lead">A fast, minimal launcher for your PC games, ROMs, emulators and Android games. About 10&nbsp;MB, no Electron, no account.</p>
       <div class="cta">
