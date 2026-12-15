@@ -21,7 +21,7 @@
   function onAction(a: TemplateAction) {
     const game = find(a.id)
     if (!game) return
-    if (a.action === 'play') launch(game.id)
+    if (a.action === 'play') launch(game)
     else if (a.action === 'open') emit('select', game)
     else if (a.action === 'favorite') toggleFavorite(game).then(g => g && emit('update', g))
   }

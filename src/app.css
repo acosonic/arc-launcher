@@ -35,9 +35,19 @@ body {
 
 /* Phones draw the app under the status bar and the gesture bar: keep the
    interface out from under them. Zero on a desktop. */
+html, body { background: var(--bg); }
 [data-ui="app"] {
   padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  /* Set while the on-screen keyboard is up (see platform.ts). */
+  height: var(--app-height, 100vh) !important;
 }
+/* Layers above the page cover the whole window, so they keep clear of the
+   system bars themselves. */
+[data-ui="drawer"], [data-ui="folder-picker"], [data-ui="lightbox"] {
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+[data-ui="drawer"] { background: var(--surface); }
+[data-ui="drawer"] [data-ui="sidebar"] { height: 100%; }
 
 /* Keyboard and controller navigation: show where focus is. The attribute is
    set on <html> while arrow keys or a controller are in use and removed when

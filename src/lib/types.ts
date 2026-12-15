@@ -12,7 +12,10 @@ export interface Game {
   youtube_video_id: string | null
   youtube_search_query: string | null
   platform: string | null
-  kind: 'native' | 'rom' | 'emulator'
+  /** 'android' is an installed Android app; executable_path is android-app://<package>. */
+  kind: 'native' | 'rom' | 'emulator' | 'android'
+  /** The app's own icon as a data URL (Android apps). */
+  icon?: string | null
   emu_platform: string | null
   launch_args: string | null
   favorite: boolean
@@ -55,6 +58,18 @@ export interface PlatformInfo {
   can_launch: boolean
   /** False where the app shows its own folder picker. */
   folder_dialog: boolean
+  /** True where apps installed on the device can be added as games. */
+  installed_apps: boolean
+}
+
+export interface InstalledApp {
+  package: string
+  label: string
+  /** Marked as a game by its developer. */
+  game: boolean
+  /** Came with the device. */
+  system: boolean
+  in_library: boolean
 }
 
 export interface StorageAccess {

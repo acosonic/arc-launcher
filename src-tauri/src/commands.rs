@@ -6,7 +6,7 @@ use tauri_plugin_dialog::DialogExt;
 use tauri_plugin_opener::OpenerExt;
 
 use crate::browse::{self, FolderListing};
-use crate::metadata::build_game;
+use crate::metadata::{build_app_game, build_game, APP_SCHEME};
 use crate::scan::{self, ScanResult};
 use crate::store::{self, ApiKeys, Game};
 use crate::themes::{self, Theme};
@@ -101,15 +101,18 @@ pub async fn add_game(app: AppHandle, path: String) -> GameResult {
 
 #[tauri::command]
 pub async fn launch_game(app: AppHandle, id: String) -> bool {
-    // Starting games on a phone or tablet goes through other apps and is
-    // not built yet.
-    if cfg!(mobile) {
-        return false;
-    }
     if let Some(mut game) = store::get_game(&app, &id) {
         let path = game.executable_path.clone();
         let args = game.launch_args.clone().unwrap_or_default();
-        if !launch_path(&app, &game.kind, &path, &args) {
+        let started = match path.strip_prefix(APP_SCHEME) {
+            // An installed Android app.
+            Some(package) => start_app(&app, package),
+            // Starting ROMs on a phone goes through emulator apps and is
+            // not built yet.
+            None if cfg!(mobile) => false,
+            None => launch_path(&app, &game.kind, &path, &args),
+        };
+        if !started {
             return false;
         }
         game.last_played = Some(
@@ -137,7 +140,10 @@ pub async fn refetch_metadata(app: AppHandle, id: String) -> GameResult {
         return GameResult { success: false, game: None, error: Some("Game not found".into()) };
     };
     let keys = store::get_api_keys(&app);
-    let updated = build_game(game.executable_path.clone(), &keys).await;
+    let updated = match game.executable_path.strip_prefix(APP_SCHEME) {
+        Some(package) => build_app_game(package, &game.name, game.icon.clone(), &keys, true).await,
+        None => build_game(game.executable_path.clone(), &keys).await,
+    };
     let updated = Game {
         id: game.id,
         added_at: game.added_at,
@@ -280,6 +286,110 @@ pub async fn pick_folder(app: AppHandle) -> Option<String> {
     }
 }
 
+/// An app installed on the device that could be added to the library.
+#[derive(Serialize, Clone)]
+pub struct InstalledApp {
+    pub package: String,
+    pub label: String,
+    /// Marked as a game by its developer.
+    pub game: bool,
+    /// Came with the device.
+    pub system: bool,
+    pub in_library: bool,
+}
+
+#[derive(serde::Deserialize)]
+pub struct AppChoice {
+    pub package: String,
+    pub label: String,
+}
+
+/// (package, label, game, system) for every app with a home-screen icon.
+#[cfg(target_os = "android")]
+fn device_apps(app: &AppHandle) -> Result<Vec<(String, String, bool, bool)>, String> {
+    use tauri_plugin_arc_android::AndroidExt;
+    Ok(app.android().list_apps()?.into_iter().map(|a| (a.package_name, a.label, a.game, a.system)).collect())
+}
+
+#[cfg(target_os = "android")]
+fn app_icon(app: &AppHandle, package: &str) -> Option<String> {
+    use tauri_plugin_arc_android::AndroidExt;
+    app.android().app_icon(package)
+}
+
+#[cfg(target_os = "android")]
+fn start_app(app: &AppHandle, package: &str) -> bool {
+    use tauri_plugin_arc_android::AndroidExt;
+    app.android().launch_app(package).is_ok()
+}
+
+/// Off Android there are no such apps; a simulated phone gets a few
+/// made-up ones to show the interface.
+#[cfg(not(target_os = "android"))]
+fn device_apps(_app: &AppHandle) -> Result<Vec<(String, String, bool, bool)>, String> {
+    if simulated_mobile().is_none() {
+        return Ok(Vec::new());
+    }
+    Ok([
+        ("org.example.kart", "Example Kart", true, false),
+        ("org.example.blocks", "Block Puzzle", true, false),
+        ("org.example.notes", "Notes", false, false),
+        ("org.example.camera", "Camera", false, true),
+    ]
+    .into_iter()
+    .map(|(p, l, g, s)| (p.to_string(), l.to_string(), g, s))
+    .collect())
+}
+
+#[cfg(not(target_os = "android"))]
+fn app_icon(_app: &AppHandle, _package: &str) -> Option<String> {
+    None
+}
+
+#[cfg(not(target_os = "android"))]
+fn start_app(_app: &AppHandle, _package: &str) -> bool {
+    false
+}
+
+/// Apps installed on the device, games first, each list sorted by name.
+#[tauri::command]
+pub async fn list_installed_apps(app: AppHandle) -> Result<Vec<InstalledApp>, String> {
+    let known: std::collections::HashSet<String> =
+        store::get_games(&app).into_iter().map(|g| g.executable_path).collect();
+    let mut apps: Vec<InstalledApp> = device_apps(&app)?
+        .into_iter()
+        .map(|(package, label, game, system)| InstalledApp {
+            in_library: known.contains(&format!("{}{}", APP_SCHEME, package)),
+            package,
+            label,
+            game,
+            system,
+        })
+        .collect();
+    apps.sort_by(|a, b| b.game.cmp(&a.game).then(a.label.to_lowercase().cmp(&b.label.to_lowercase())));
+    Ok(apps)
+}
+
+/// Adds installed apps to the library with the name and icon they have on
+/// the device. Nothing is looked up online here; Refresh on a game does that.
+#[tauri::command]
+pub async fn add_installed_apps(app: AppHandle, apps: Vec<AppChoice>) -> Vec<Game> {
+    let keys = store::get_api_keys(&app);
+    let known: std::collections::HashSet<String> =
+        store::get_games(&app).into_iter().map(|g| g.executable_path).collect();
+    let mut added = Vec::new();
+    for choice in apps {
+        if known.contains(&format!("{}{}", APP_SCHEME, choice.package)) {
+            continue;
+        }
+        let icon = app_icon(&app, &choice.package);
+        let game = build_app_game(&choice.package, &choice.label, icon, &keys, false).await;
+        store::save_game(&app, game.clone());
+        added.push(game);
+    }
+    added
+}
+
 /// What this build can do, so the interface offers only that.
 #[derive(Serialize)]
 pub struct PlatformInfo {
@@ -290,6 +400,8 @@ pub struct PlatformInfo {
     pub can_launch: bool,
     /// False where the app must show its own folder picker.
     pub folder_dialog: bool,
+    /// True where apps installed on the device can be added as games.
+    pub installed_apps: bool,
 }
 
 /// For working on the phone interface from a desktop: a debug build started
@@ -311,6 +423,7 @@ pub fn platform_info() -> PlatformInfo {
         mobile: phone,
         can_launch: !phone,
         folder_dialog: !phone,
+        installed_apps: cfg!(target_os = "android") || simulated_mobile().is_some(),
     }
 }
 

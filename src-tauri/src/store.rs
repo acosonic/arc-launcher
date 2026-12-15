@@ -18,12 +18,17 @@ pub struct Game {
     pub youtube_video_id: Option<String>,
     pub youtube_search_query: Option<String>,
     pub platform: Option<String>,
-    /// "native", "rom" (runs in an emulator) or "emulator".
+    /// "native", "rom" (runs in an emulator), "emulator" or "android" (an
+    /// installed Android app; `executable_path` is `android-app://<package>`).
     #[serde(default = "default_kind")]
     pub kind: String,
     /// Emulated system, for ROMs and emulators.
     #[serde(default)]
     pub emu_platform: Option<String>,
+    /// The app's own icon as a data URL (Android apps), shown when there
+    /// is no cover art.
+    #[serde(default)]
+    pub icon: Option<String>,
     /// Extra arguments appended to the launch command (advanced).
     #[serde(default)]
     pub launch_args: Option<String>,

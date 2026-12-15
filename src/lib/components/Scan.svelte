@@ -3,13 +3,14 @@
   import { api } from '../tauri'
   import { platform } from '../platform'
   import FolderPicker from './FolderPicker.svelte'
-  import type { ScanCandidate, ScanResult, StorageAccess } from '../types'
+  import InstalledApps from './InstalledApps.svelte'
+  import type { Game, ScanCandidate, ScanResult, StorageAccess } from '../types'
 
   /** True while the library is still adding games from an earlier pick. */
   export let busy = false
 
   const SHOWN = 400
-  const emit = createEventDispatcher<{ add: string[] }>()
+  const emit = createEventDispatcher<{ add: string[]; added: Game[] }>()
 
   let folder = ''
   let scanning = false
@@ -123,6 +124,11 @@
     <h1 class="text-xl font-bold mb-1">Scan for games</h1>
     <p class="text-sm text-dim">Finds executables, ROMs / disc images and emulators. Nothing is added until you confirm.</p>
   </div>
+
+  {#if $platform.installed_apps}
+    <div class="max-w-3xl"><InstalledApps on:added={e => emit('added', e.detail)} /></div>
+    <p class="text-sm font-medium -mb-2">Game files and ROMs</p>
+  {/if}
 
   {#if !access.granted}
     <div data-ui="storage-access" class="max-w-xl rounded-xl border border-border bg-surface p-4 flex flex-col gap-3">

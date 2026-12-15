@@ -34,6 +34,8 @@ pub fn run() {
             storage_access,
             request_storage_access,
             list_folders,
+            list_installed_apps,
+            add_installed_apps,
             get_themes,
             set_theme,
             open_themes_folder,

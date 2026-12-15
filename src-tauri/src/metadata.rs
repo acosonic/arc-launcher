@@ -204,6 +204,54 @@ pub async fn find_youtube(name: &str, yt_key: &str) -> (Option<String>, String) 
     (video_id, query)
 }
 
+pub const KIND_ANDROID: &str = "android";
+pub const APP_SCHEME: &str = "android-app://";
+
+/// A library entry for an installed Android app. Its name and icon come from
+/// the device. With `lookup`, cover art and a description are also looked up
+/// online by name; that is left to the user (the Refresh button), because a
+/// mobile game often has no entry, or shares its name with something else.
+pub async fn build_app_game(package: &str, label: &str, icon: Option<String>, keys: &ApiKeys, lookup: bool) -> Game {
+    let (meta, yt_id, yt_query) = if lookup {
+        let mut meta = fetch_rawg(label, &keys.rawg).await;
+        if meta.is_none() {
+            meta = fetch_thegamesdb(label, &keys.thegamesdb).await;
+        }
+        let (yt_id, yt_query) = find_youtube(label, &keys.youtube).await;
+        (meta, yt_id, Some(yt_query))
+    } else {
+        (None, None, None)
+    };
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH).unwrap_or_default().as_millis() as i64;
+
+    Game {
+        id: uuid::Uuid::new_v4().to_string(),
+        // The name on the device is the one the user knows it by.
+        name: label.to_string(),
+        executable_path: format!("{}{}", APP_SCHEME, package),
+        cover_url: meta.as_ref().and_then(|r| r.cover_url.clone()),
+        background_url: meta.as_ref().and_then(|r| r.background_url.clone()),
+        screenshots: meta.as_ref().map(|r| r.screenshots.clone()).unwrap_or_default(),
+        description: meta.as_ref().and_then(|r| r.description.clone()),
+        genres: meta.as_ref().map(|r| r.genres.clone()).unwrap_or_default(),
+        release_year: meta.as_ref().and_then(|r| r.release_year),
+        metacritic: meta.as_ref().and_then(|r| r.metacritic),
+        youtube_video_id: yt_id,
+        youtube_search_query: yt_query,
+        platform: Some("Android".into()),
+        kind: KIND_ANDROID.to_string(),
+        emu_platform: None,
+        icon,
+        launch_args: None,
+        favorite: false,
+        folder: None,
+        tags: Vec::new(),
+        added_at: now,
+        last_played: None,
+    }
+}
+
 pub async fn build_game(path: String, keys: &ApiKeys) -> Game {
     let detected = platform::classify(Path::new(&path));
     // An emulator is not a game: looking it up would return a random title.
@@ -238,6 +286,7 @@ pub async fn build_game(path: String, keys: &ApiKeys) -> Game {
         platform: rawg.as_ref().and_then(|r| r.platform.clone()),
         kind: detected.kind.to_string(),
         emu_platform: detected.platform.map(String::from),
+        icon: None,
         launch_args: None,
         favorite: false,
         folder: None,

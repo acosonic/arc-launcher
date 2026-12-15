@@ -1,6 +1,6 @@
 <script lang="ts">
   import { createEventDispatcher } from 'svelte'
-  import { launch, platform } from '../platform'
+  import { canPlay, launch, platform } from '../platform'
   import { api } from '../tauri'
   import type { Game } from '../types'
   import PlaceholderArt from './PlaceholderArt.svelte'
@@ -15,7 +15,7 @@
 
   async function play(e: MouseEvent) {
     e.stopPropagation()
-    await launch(game.id)
+    await launch(game)
   }
 
   async function star(e?: MouseEvent) {
@@ -28,7 +28,7 @@
   $: data = { game: gameData(game) }
   $: slots = { cover: component(Cover, () => ({ game })) }
   function onAction(a: TemplateAction) {
-    if (a.action === 'play') launch(game.id)
+    if (a.action === 'play') launch(game)
     else if (a.action === 'open') emit('select', game)
     else if (a.action === 'favorite') star()
   }
@@ -56,7 +56,7 @@
       <PlaceholderArt name={game.name} />
     {/if}
 
-    {#if (hovered || focused) && $platform.can_launch}
+    {#if (hovered || focused) && canPlay(game, $platform)}
       <div class="absolute inset-0 bg-bg/70 flex items-center justify-center">
         <button data-ui="card-play" tabindex="-1" on:click={play}
           class="w-11 h-11 rounded-full bg-accent hover:bg-accent-h text-on-accent flex items-center justify-center transition-colors shadow-lg">

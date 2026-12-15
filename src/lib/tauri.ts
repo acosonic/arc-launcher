@@ -1,5 +1,5 @@
 import { invoke } from '@tauri-apps/api/core'
-import type { Game, ApiKeys, ScanResult, ThemeState, PlatformInfo, StorageAccess, FolderListing } from './types'
+import type { Game, ApiKeys, ScanResult, ThemeState, PlatformInfo, StorageAccess, FolderListing, InstalledApp } from './types'
 
 export const api = {
   getGames: () => invoke<Game[]>('get_games'),
@@ -18,6 +18,8 @@ export const api = {
   platformInfo: () => invoke<PlatformInfo>('platform_info'),
   storageAccess: () => invoke<StorageAccess>('storage_access'),
   requestStorageAccess: () => invoke<StorageAccess>('request_storage_access'),
+  listInstalledApps: () => invoke<InstalledApp[]>('list_installed_apps'),
+  addInstalledApps: (apps: { package: string; label: string }[]) => invoke<Game[]>('add_installed_apps', { apps }),
   listFolders: (path: string) => invoke<FolderListing>('list_folders', { path }),
   getThemes: () => invoke<ThemeState>('get_themes'),
   setTheme: (id: string | null) => invoke<boolean>('set_theme', { id }),

@@ -8,7 +8,7 @@
   import { toggleFavorite } from './lib/tpl/view'
   import PadHints from './lib/components/PadHints.svelte'
   import { onBackButtonPress, exit } from '@tauri-apps/api/app'
-  import { loadPlatform, launch, notice, platform, wide } from './lib/platform'
+  import { loadPlatform, launch, notice, platform, say, wide } from './lib/platform'
   import { goBack } from './lib/nav/back'
   import type { Game } from './lib/types'
   import Sidebar from './lib/components/Sidebar.svelte'
@@ -122,7 +122,7 @@
         const updated = game && await toggleFavorite(game)
         if (updated) handleGameUpdate(updated)
       },
-      play: id => { const game = gameFor(id); if (game) launch(game.id) },
+      play: id => { const game = gameFor(id); if (game) launch(game) },
       section: cycleSection,
     })
     const stopBack = onBack(() => {
@@ -265,7 +265,7 @@
         on:delete={e => handleGameDelete(e.detail)}
       />
     {:else if view === 'scan'}
-      <Scan busy={adding} on:add={e => queuePaths(e.detail)} />
+      <Scan busy={adding} on:add={e => queuePaths(e.detail)} on:added={e => { loadGames(); say(`Added ${e.detail.length} ${e.detail.length === 1 ? 'game' : 'games'}`) }} />
     {:else if view === 'settings'}
       <Settings />
     {:else}
@@ -273,7 +273,7 @@
     {/if}
 
     {#if $padConnected}
-      <PadHints inGame={!!selectedGame} canPlay={$platform.can_launch} />
+      <PadHints inGame={!!selectedGame} canPlay={$platform.can_launch || $platform.installed_apps} />
     {/if}
 
     {#if isDragging}

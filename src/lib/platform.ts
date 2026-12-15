@@ -2,10 +2,10 @@
 
 import { get, writable } from 'svelte/store'
 import { api } from './tauri'
-import type { PlatformInfo } from './types'
+import type { Game, PlatformInfo } from './types'
 
 /** Until the answer arrives, assume a desktop: that is what the app was built for first. */
-export const platform = writable<PlatformInfo>({ os: '', mobile: false, can_launch: true, folder_dialog: true })
+export const platform = writable<PlatformInfo>({ os: '', mobile: false, can_launch: true, folder_dialog: true, installed_apps: false })
 
 /** A short message for the user, shown for a few seconds. */
 export const notice = writable<string | null>(null)
@@ -22,13 +22,36 @@ export async function loadPlatform() {
   try { platform.set(await api.platformInfo()) } catch { /* keep the desktop defaults */ }
 }
 
+/** Whether this game can be started on this system. */
+export function canPlay(game: Game, p: PlatformInfo): boolean {
+  // On a phone only installed apps start so far; ROMs need emulator support.
+  return game.kind === 'android' ? p.installed_apps : p.can_launch
+}
+
 /** Starts a game, or says why it cannot be started here. */
-export async function launch(id: string) {
-  if (!get(platform).can_launch) {
-    say('Starting games is not available on this system yet.')
+export async function launch(game: Game) {
+  if (!canPlay(game, get(platform))) {
+    say(game.kind === 'android' ? 'Android apps can only be started on an Android device.' : 'Starting this kind of game is not available on this system yet.')
     return false
   }
-  return api.launchGame(id)
+  const started = await api.launchGame(game.id)
+  if (!started && get(platform).mobile) say(`Could not start ${game.name}. Is it still installed?`)
+  return started
+}
+
+// The on-screen keyboard: keep the app inside the part of the window that is
+// still visible, so the top bar stays put and the field being typed in
+// scrolls into view instead of the whole page sliding up.
+if (typeof window !== 'undefined' && window.visualViewport) {
+  const vv = window.visualViewport
+  const fit = () => {
+    document.documentElement.style.setProperty('--app-height', `${Math.round(vv.height)}px`)
+    window.scrollTo(0, 0)
+    const el = document.activeElement
+    if (el instanceof HTMLElement && el.matches('input, textarea')) el.scrollIntoView({ block: 'nearest' })
+  }
+  vv.addEventListener('resize', fit)
+  vv.addEventListener('scroll', () => window.scrollTo(0, 0))
 }
 
 /** True while the window is at least as wide as a tablet in landscape. */

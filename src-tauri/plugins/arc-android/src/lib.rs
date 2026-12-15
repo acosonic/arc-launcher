@@ -27,6 +27,37 @@ pub struct StorageState {
 #[derive(Serialize)]
 struct NoArgs {}
 
+/// An app that can be started from the home screen.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct AppInfo {
+    #[serde(rename = "packageName")]
+    pub package_name: String,
+    pub label: String,
+    /// Marked as a game by its developer.
+    #[serde(default)]
+    pub game: bool,
+    /// Came with the device.
+    #[serde(default)]
+    pub system: bool,
+}
+
+#[derive(Deserialize)]
+struct AppList {
+    #[serde(default)]
+    apps: Vec<AppInfo>,
+}
+
+#[derive(Serialize)]
+struct AppArgs<'a> {
+    #[serde(rename = "packageName")]
+    package_name: &'a str,
+}
+
+#[derive(Deserialize)]
+struct Icon {
+    icon: String,
+}
+
 pub struct Android<R: Runtime>(PluginHandle<R>);
 
 impl<R: Runtime> Android<R> {
@@ -42,6 +73,30 @@ impl<R: Runtime> Android<R> {
     pub fn request_storage_access(&self) -> Result<StorageState, String> {
         self.0
             .run_mobile_plugin("requestStorageAccess", NoArgs {})
+            .map_err(|e| e.to_string())
+    }
+}
+
+impl<R: Runtime> Android<R> {
+    pub fn list_apps(&self) -> Result<Vec<AppInfo>, String> {
+        self.0
+            .run_mobile_plugin::<AppList>("listApps", NoArgs {})
+            .map(|l| l.apps)
+            .map_err(|e| e.to_string())
+    }
+
+    /// The app's icon as a PNG data URL.
+    pub fn app_icon(&self, package_name: &str) -> Option<String> {
+        self.0
+            .run_mobile_plugin::<Icon>("appIcon", AppArgs { package_name })
+            .ok()
+            .map(|i| i.icon)
+    }
+
+    pub fn launch_app(&self, package_name: &str) -> Result<(), String> {
+        self.0
+            .run_mobile_plugin::<serde_json::Value>("launchApp", AppArgs { package_name })
+            .map(|_| ())
             .map_err(|e| e.to_string())
     }
 }

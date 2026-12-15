@@ -1,7 +1,7 @@
 <script lang="ts">
   import { createEventDispatcher, onMount } from 'svelte'
   import { onBack } from '../nav'
-  import { launch, platform } from '../platform'
+  import { canPlay, launch, platform } from '../platform'
   import { api } from '../tauri'
   import type { Game } from '../types'
   import PlaceholderArt from './PlaceholderArt.svelte'
@@ -55,7 +55,7 @@
   }
 
   function onAction(a: TemplateAction) {
-    if (a.action === 'play') launch(game.id)
+    if (a.action === 'play') launch(game)
     else if (a.action === 'favorite') star()
     else if (a.action === 'refresh') { if (!refetching) handleRefetch() }
     else if (a.action === 'remove') confirmRemove = true
@@ -80,7 +80,7 @@
             on:error={() => coverError = true} />
         {:else}
           <div class="w-44 h-64 rounded-xl overflow-hidden border border-border">
-            <PlaceholderArt name={game.name} big />
+            {#if game.icon}<Cover game={{ ...game, cover_url: null }} big />{:else}<PlaceholderArt name={game.name} big />{/if}
           </div>
         {/if}
       </div>
@@ -108,8 +108,8 @@
         </div>
 
         <div class="flex flex-wrap gap-2 mt-1">
-          {#if $platform.can_launch}
-          <button data-ui="play" data-nav-default on:click={() => launch(game.id)}
+          {#if canPlay(game, $platform)}
+          <button data-ui="play" data-nav-default on:click={() => launch(game)}
             class="flex items-center gap-2 bg-accent hover:bg-accent-h px-5 py-2.5 rounded-lg text-sm font-medium text-on-accent transition-colors">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg>
             Play
