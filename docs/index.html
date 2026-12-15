@@ -156,60 +156,71 @@
   #music-btn.on { color: var(--accent-h); border-color: var(--accent); background: rgba(108,99,255,.12); }
 
   /* ── Interactive demo launcher ─────────────────────────────────────── */
-  .dm { cursor: default; user-select: none; }
-  .dm-bar { display:flex; align-items:center; gap:7px; padding:11px 16px; background:var(--surface); border-bottom:1px solid var(--border); }
-  .dm-dot { width:11px; height:11px; border-radius:50%; background:var(--border); }
-  .dm-dot.r { background:#ff5f57; } .dm-dot.y { background:#febc2e; } .dm-dot.g { background:#28c840; }
-  .dm-title { flex:1; text-align:center; font-size:12px; color:var(--muted); font-weight:500; letter-spacing:.02em; }
+  .dm { cursor:default; user-select:none; }
+  .dm-bar { display:flex; align-items:center; gap:7px; padding:10px 16px; background:var(--surface); border-bottom:1px solid var(--border); }
+  .dm-dot { width:11px; height:11px; border-radius:50%; }
+  .dm-dot.r{background:#ff5f57}.dm-dot.y{background:#febc2e}.dm-dot.g{background:#28c840}
+  .dm-title { flex:1; text-align:center; font-size:12px; color:var(--muted); font-weight:500; }
   .dm-badge { font-size:10px; color:var(--accent-h); background:rgba(108,99,255,.14); border:1px solid rgba(108,99,255,.35); border-radius:20px; padding:2px 9px; font-weight:500; }
-  .dm-layout { display:flex; height:540px; overflow:hidden; }
-  .dm-side { width:198px; min-width:148px; border-right:1px solid var(--border); overflow-y:auto; display:flex; flex-direction:column; background:var(--surface); flex-shrink:0; }
-  .dm-search { display:flex; align-items:center; gap:8px; padding:10px 14px; border-bottom:1px solid var(--border); color:var(--muted); }
-  .dm-search input { flex:1; background:none; border:none; outline:none; color:var(--text); font-size:13px; font-family:inherit; }
-  .dm-search input::placeholder { color:var(--muted); }
-  .dm-nav { display:flex; flex-direction:column; padding:6px 0; }
-  .dm-label { padding:12px 14px 4px; font-size:10px; text-transform:uppercase; letter-spacing:.08em; color:var(--muted); font-weight:600; }
-  .dm-sec { display:flex; align-items:center; gap:8px; padding:7px 14px; font-size:13px; color:var(--dim); background:none; border:none; cursor:pointer; text-align:left; font-family:inherit; transition:background .1s, color .1s; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; width:100%; }
-  .dm-sec:hover { background:rgba(255,255,255,.04); color:var(--text); }
-  .dm-sec.active { background:rgba(108,99,255,.12); color:var(--accent-h); }
-  .dm-sec em { margin-left:auto; font-style:normal; font-size:11px; color:var(--muted); background:var(--raised); padding:1px 6px; border-radius:10px; flex-shrink:0; }
-  .dm-sec.active em { color:var(--accent-h); }
+  .dm-layout { display:flex; height:544px; overflow:hidden; }
+  /* sidebar */
+  .dm-side { width:200px; min-width:148px; border-right:1px solid var(--border); overflow-y:auto; display:flex; flex-direction:column; background:var(--surface); flex-shrink:0; }
+  .dm-brand { display:flex; align-items:center; gap:9px; padding:14px 16px 8px; font-size:15px; font-weight:700; color:var(--text); }
+  .dm-search-wrap { margin:0 10px 6px; display:flex; align-items:center; gap:7px; background:var(--bg); border:1px solid var(--border); border-radius:8px; padding:0 10px; height:32px; color:var(--muted); }
+  .dm-search-wrap input { flex:1; background:none; border:none; outline:none; color:var(--text); font-size:13px; font-family:inherit; }
+  .dm-search-wrap input::placeholder { color:var(--muted); }
+  .dm-ni { display:flex; align-items:center; gap:9px; padding:6px 14px; font-size:13px; color:var(--dim); background:none; border:none; cursor:pointer; text-align:left; font-family:inherit; width:100%; transition:background .1s,color .1s; }
+  .dm-ni:hover { background:rgba(255,255,255,.04); color:var(--text); }
+  .dm-ni.active { background:rgba(108,99,255,.12); color:var(--accent-h); }
+  .dm-ni em { margin-left:auto; font-style:normal; font-size:11px; color:var(--muted); }
+  .dm-ni.active em { color:var(--accent-h); }
+  .dm-sl { padding:12px 14px 3px; font-size:10px; text-transform:uppercase; letter-spacing:.08em; color:var(--muted); font-weight:600; }
+  .dm-fi { display:flex; align-items:center; padding:5px 14px 5px 22px; font-size:13px; color:var(--dim); background:none; border:none; cursor:pointer; text-align:left; font-family:inherit; width:100%; transition:color .1s; }
+  .dm-fi:hover { color:var(--text); }
+  .dm-fi.active { color:var(--accent-h); font-weight:500; }
+  .dm-drop { margin-top:auto; padding:11px 14px; font-size:12px; color:var(--muted); display:flex; align-items:center; gap:7px; border-top:1px solid var(--border); }
+  /* main / grid */
   .dm-main { flex:1; min-width:0; background:var(--bg); position:relative; overflow:hidden; }
-  .dm-grid { height:100%; overflow-y:auto; padding:14px; display:grid; grid-template-columns:repeat(auto-fill,minmax(96px,1fr)); gap:10px; align-content:start; box-sizing:border-box; }
-  .dm-card { position:relative; border-radius:8px; overflow:hidden; cursor:pointer; aspect-ratio:2/3; background:var(--raised); transition:transform .15s, box-shadow .15s; }
-  .dm-card:hover { transform:scale(1.04) translateY(-3px); box-shadow:0 16px 40px rgba(0,0,0,.65); z-index:1; }
-  .dm-card img { width:100%; height:100%; object-fit:cover; display:block; max-width:none; }
-  .dm-card-over { position:absolute; inset:auto 0 0; padding:24px 7px 7px; background:linear-gradient(transparent,rgba(0,0,0,.85)); opacity:0; transition:opacity .15s; }
-  .dm-card:hover .dm-card-over { opacity:1; }
-  .dm-card-name { font-size:11px; font-weight:600; color:#fff; line-height:1.3; }
-  .dm-star { position:absolute; top:5px; right:5px; width:24px; height:24px; display:flex; align-items:center; justify-content:center; background:rgba(0,0,0,.55); border-radius:50%; border:none; cursor:pointer; color:var(--muted); font-size:14px; padding:0; line-height:1; transition:color .15s; opacity:0; }
-  .dm-card:hover .dm-star, .dm-star.on { opacity:1; }
-  .dm-star.on { color:#facc15; }
-  .dm-page { position:absolute; inset:0; overflow-y:auto; background:var(--bg); transform:translateX(100%); transition:transform .22s cubic-bezier(.4,0,.2,1); pointer-events:none; }
+  .dm-grid { height:100%; overflow-y:auto; padding:14px; display:grid; grid-template-columns:repeat(auto-fill,minmax(190px,1fr)); gap:14px; align-content:start; box-sizing:border-box; }
+  .dm-card { border-radius:10px; overflow:hidden; cursor:pointer; background:var(--raised); transition:transform .15s,box-shadow .15s; }
+  .dm-card:hover { transform:translateY(-3px); box-shadow:0 14px 36px rgba(0,0,0,.6); }
+  .dm-card-art { position:relative; aspect-ratio:460/215; overflow:hidden; }
+  .dm-card-art img { width:100%; height:100%; object-fit:cover; display:block; max-width:none; }
+  .dm-score { position:absolute; top:7px; left:7px; min-width:26px; height:24px; border-radius:5px; display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:700; padding:0 5px; }
+  .dm-score.g{background:#15803d;color:#fff}.dm-score.y{background:#a16207;color:#fff}.dm-score.r{background:#991b1b;color:#fff}
+  .dm-cstar { position:absolute; top:6px; right:6px; width:26px; height:26px; display:flex; align-items:center; justify-content:center; background:rgba(0,0,0,.55); border-radius:50%; border:none; cursor:pointer; color:var(--muted); font-size:13px; padding:0; transition:color .15s,opacity .15s; opacity:0; }
+  .dm-card:hover .dm-cstar,.dm-cstar.on { opacity:1; }
+  .dm-cstar.on { color:#facc15; }
+  .dm-card-txt { padding:8px 10px 10px; }
+  .dm-card-name { font-size:13px; font-weight:600; color:var(--text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .dm-card-year { font-size:12px; color:var(--muted); margin-top:2px; }
+  /* game page */
+  .dm-page { position:absolute; inset:0; display:flex; flex-direction:column; transform:translateX(100%); transition:transform .22s cubic-bezier(.4,0,.2,1); pointer-events:none; background:var(--bg); overflow:hidden; }
   .dm-page.open { transform:translateX(0); pointer-events:all; }
-  .dm-ph { position:relative; height:200px; overflow:hidden; flex-shrink:0; }
-  .dm-ph-bg { position:absolute; inset:-20px; background-size:cover; background-position:center top; filter:blur(18px) brightness(.3); }
-  .dm-ph-cover { position:absolute; left:22px; bottom:-36px; width:100px; border-radius:8px; overflow:hidden; box-shadow:0 8px 24px rgba(0,0,0,.7); }
-  .dm-ph-cover img { width:100%; display:block; max-width:none; }
-  .dm-ph-back { position:absolute; top:12px; left:14px; display:flex; align-items:center; gap:6px; background:rgba(0,0,0,.55); border:1px solid rgba(255,255,255,.12); border-radius:7px; padding:5px 12px; font-size:13px; color:rgba(255,255,255,.85); cursor:pointer; font-family:inherit; transition:background .1s; }
-  .dm-ph-back:hover { background:rgba(0,0,0,.8); }
-  .dm-info { padding:46px 24px 32px 148px; }
-  .dm-info h3 { font-size:21px; font-weight:700; margin:0 0 10px; letter-spacing:-.01em; }
-  .dm-chips { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:14px; }
-  .dm-chip { font-size:11px; padding:3px 10px; border-radius:20px; background:var(--raised); border:1px solid var(--border); color:var(--dim); }
-  .dm-chip.score { background:rgba(74,222,128,.12); border-color:rgba(74,222,128,.3); color:#4ade80; font-weight:600; }
-  .dm-desc { font-size:13.5px; color:var(--dim); line-height:1.65; max-width:540px; margin-bottom:22px; }
-  .dm-actions { display:flex; gap:10px; flex-wrap:wrap; }
-  .dm-play { display:flex; align-items:center; gap:8px; padding:9px 22px; border-radius:9px; background:var(--accent); color:#fff; border:none; font-size:14px; font-weight:600; cursor:pointer; font-family:inherit; transition:background .15s, transform .1s; }
-  .dm-play:hover { background:var(--accent-h); transform:translateY(-1px); }
-  .dm-play.busy { background:var(--raised); color:var(--dim); pointer-events:none; }
-  .dm-fav-btn { display:flex; align-items:center; gap:7px; padding:9px 18px; border-radius:9px; background:var(--surface); border:1px solid var(--border); color:var(--dim); font-size:14px; cursor:pointer; font-family:inherit; transition:background .15s, color .15s; }
-  .dm-fav-btn:hover { background:var(--raised); color:var(--text); }
-  .dm-fav-btn.on { color:#facc15; border-color:rgba(250,204,21,.5); }
+  .dm-gscroll { flex:1; overflow-y:auto; }
+  .dm-gbody { display:flex; min-height:100%; }
+  .dm-gcov { width:200px; min-width:160px; flex-shrink:0; padding:20px 14px 20px 20px; }
+  .dm-gcov img { width:100%; border-radius:8px; box-shadow:0 8px 28px rgba(0,0,0,.55); display:block; max-width:none; }
+  .dm-gdet { flex:1; min-width:0; padding:20px 24px 32px 6px; }
+  .dm-gtitle { font-size:21px; font-weight:700; letter-spacing:-.01em; margin:0 0 10px; }
+  .dm-chips { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:16px; }
+  .dm-chip { font-size:12px; padding:3px 10px; border-radius:20px; background:var(--raised); border:1px solid var(--border); color:var(--dim); }
+  .dm-gbtns { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:22px; }
+  .dm-bplay { display:flex; align-items:center; gap:7px; padding:8px 20px; border-radius:8px; background:var(--accent); color:#fff; border:none; font-size:13px; font-weight:600; cursor:pointer; font-family:inherit; transition:background .15s; }
+  .dm-bplay:hover { background:var(--accent-h); }
+  .dm-bplay.busy { background:var(--raised); color:var(--dim); pointer-events:none; }
+  .dm-bsm { display:flex; align-items:center; gap:6px; padding:7px 14px; border-radius:8px; background:var(--surface); border:1px solid var(--border); color:var(--dim); font-size:13px; cursor:pointer; font-family:inherit; transition:background .15s,color .15s,border-color .15s; }
+  .dm-bsm:hover { background:var(--raised); color:var(--text); }
+  .dm-bsm.on { color:#facc15; border-color:rgba(250,204,21,.4); }
+  .dm-shd { font-size:11px; font-weight:600; text-transform:uppercase; letter-spacing:.08em; color:var(--muted); margin:0 0 10px; }
+  .dm-gdesc { font-size:13.5px; color:var(--dim); line-height:1.65; margin:0 0 24px; }
+  .dm-flabel { font-size:12px; color:var(--dim); font-weight:500; margin-bottom:5px; }
+  .dm-fbox { background:var(--bg); border:1px solid var(--border); border-radius:8px; padding:8px 12px; font-size:13px; color:var(--muted); }
+  /* misc */
   .dm-empty { height:100%; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; color:var(--muted); font-size:14px; }
   @keyframes dm-spin { to { transform:rotate(360deg); } }
-  @media (max-width:640px) { .dm-side { width:150px; min-width:120px; } .dm-grid { grid-template-columns:repeat(auto-fill,minmax(80px,1fr)); gap:8px; padding:10px; } }
-  @media (max-width:480px) { .dm-layout { height:460px; } .dm-side { display:none; } .dm-info { padding:46px 14px 24px 14px; } .dm-ph-cover { width:80px; left:14px; } }
+  @media (max-width:640px) { .dm-side{width:150px;min-width:110px} .dm-grid{grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px} }
+  @media (max-width:480px) { .dm-layout{height:460px} .dm-side{display:none} .dm-gcov{display:none} .dm-gdet{padding:16px} }
 </style>
 </head>
 <body>
@@ -309,7 +320,7 @@
         <a class="btn" href="https://github.com/acosonic/arc-launcher">View on GitHub</a>
       </div>
       <p class="under"><span id="version">Latest release</span> · Linux · Windows · macOS · Android</p>
-      <!-- Interactive demo: same layout as the real app, game data from Steam CDN -->
+      <!-- Interactive demo — matches the real app layout -->
       <div class="window dm" id="dm" role="application" aria-label="Arc Launcher interactive demo">
         <div class="dm-bar">
           <span class="dm-dot r"></span><span class="dm-dot y"></span><span class="dm-dot g"></span>
@@ -318,22 +329,19 @@
         </div>
         <div class="dm-layout">
           <aside class="dm-side">
-            <div class="dm-search">
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+            <div class="dm-brand">
+              <svg width="22" height="22" viewBox="0 0 512 512" aria-hidden="true">
+                <path fill="#774dff" d="M198 68C221 18 291 18 314 68L489 444C496 459 488 472 472 472H456L341 312H171L56 472H40C24 472 16 459 23 444Z"/>
+                <path fill="#311575" d="M211 129Q256 38 301 129L472 472H396L313 336H199L116 472H40Z"/>
+                <circle cx="256" cy="231" r="30" fill="#1acfff"/>
+              </svg>
+              Arc
+            </div>
+            <div class="dm-search-wrap">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
               <input id="dm-q" type="text" placeholder="Search…" autocomplete="off" spellcheck="false" aria-label="Search games">
             </div>
-            <div class="dm-nav" id="dm-nav">
-              <button class="dm-sec active" data-sec="all">
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
-                All Games<em id="dm-all-cnt">12</em>
-              </button>
-              <button class="dm-sec" data-sec="fav">
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
-                Favorites<em id="dm-fav-cnt">0</em>
-              </button>
-              <div class="dm-label">Genre</div>
-              <!-- genre buttons injected by JS -->
-            </div>
+            <div id="dm-sidenav"></div>
           </aside>
           <div class="dm-main">
             <div class="dm-grid" id="dm-grid"></div>
@@ -752,157 +760,189 @@
 // ── Interactive demo launcher ─────────────────────────────────────────────
 (function () {
   var GAMES = [
-    { id:1,  appid:271590,  name:'Grand Theft Auto V',         year:2015, genres:['Action','Open World'],    score:97, desc:'Explore the sprawling city of Los Santos in the largest and most ambitious Rockstar game to date. Build a criminal empire, pull off heists and cause mayhem across sun-soaked San Andreas.' },
-    { id:2,  appid:292030,  name:'The Witcher 3: Wild Hunt',   year:2015, genres:['RPG','Adventure'],        score:92, desc:'You are Geralt of Rivia, a professional monster hunter. Your task is to find the Child of Prophecy in a vast open world rich with merchant cities, dangerous mountain passes and forgotten caves.' },
-    { id:3,  appid:1174180, name:'Red Dead Redemption 2',      year:2019, genres:['Action','Adventure'],     score:97, desc:'America, 1899. After a robbery goes badly wrong, outlaw Arthur Morgan and the Van der Linde gang are forced to flee into the wild, pursued relentlessly by federal agents.' },
-    { id:4,  appid:1091500, name:'Cyberpunk 2077',             year:2020, genres:['RPG','Action'],           score:86, desc:'An open-world RPG set in the megalopolis of Night City. Play as a cyberpunk mercenary wrapped up in a do-or-die fight for survival, implanted with a chip that makes you a legend.' },
-    { id:5,  appid:1145360, name:'Hades',                      year:2020, genres:['Roguelike','Action'],     score:93, desc:'Defy the god of the dead in this rogue-like dungeon crawler. Battle through the ever-shifting Underworld, arm yourself with ancient powers and discover the story of a god who defied fate.' },
-    { id:6,  appid:413150,  name:'Stardew Valley',             year:2016, genres:['Simulation','RPG'],       score:89, desc:"You've inherited your grandfather's old farm plot. Armed with hand-me-down tools and a few coins, you set out to begin a new life — growing crops, tending animals and exploring a hidden mine." },
-    { id:7,  appid:782330,  name:'DOOM Eternal',               year:2020, genres:['Shooter','Action'],       score:88, desc:"Hell's armies have invaded Earth. Become the Slayer in an epic single-player campaign. Raze demon strongholds to the ground and restore hope to a mankind brought to its knees." },
-    { id:8,  appid:814380,  name:'Sekiro: Shadows Die Twice',  year:2019, genres:['Action','RPG'],           score:90, desc:'Carve your own path in the deeply personal tale of a shinobi\'s struggle for life in late 1500s Sengoku Japan. Defeat powerful enemies with stealth, sword and a cunning prosthetic arm.' },
-    { id:9,  appid:367520,  name:'Hollow Knight',              year:2017, genres:['Platformer','Metroidvania'], score:87, desc:'A challenging underground action-adventure in a vast interconnected world. Explore twisting caverns, battle tainted creatures and befriend bizarre bugs in a fallen kingdom.' },
-    { id:10, appid:504230,  name:'Celeste',                    year:2018, genres:['Platformer','Indie'],     score:94, desc:'Help Madeline survive her inner demons on her journey to the top of Celeste Mountain. Die hundreds of times, learn from each fall and gradually master these tight, responsive controls.' },
-    { id:11, appid:620,     name:'Portal 2',                   year:2011, genres:['Puzzle','Platformer'],    score:95, desc:"Sequel to the acclaimed Portal. Face off against Aperture's diabolical chambers and unravel the history of the facility — with or without a co-op partner." },
-    { id:12, appid:632470,  name:'Disco Elysium',              year:2019, genres:['RPG','Adventure'],        score:91, desc:'A groundbreaking role playing game. Wake up in a hotel room with no memory and descend into the city of Revachol to investigate a murder — building a detective unlike any other.' }
+    { id:1,  appid:271590,  name:'Grand Theft Auto V',         year:2015, genres:['Action','Open World'],      score:97, desc:'Explore the sprawling city of Los Santos in the largest and most ambitious Rockstar game to date. Build a criminal empire, pull off heists and cause mayhem across sun-soaked San Andreas.' },
+    { id:2,  appid:292030,  name:'The Witcher 3: Wild Hunt',   year:2015, genres:['RPG','Adventure'],          score:92, desc:'You are Geralt of Rivia, a professional monster hunter. Your task is to find the Child of Prophecy in a vast open world rich with merchant cities, dangerous mountain passes and forgotten caves.' },
+    { id:3,  appid:1174180, name:'Red Dead Redemption 2',      year:2019, genres:['Action','Adventure'],       score:97, desc:'America, 1899. After a robbery goes badly wrong, outlaw Arthur Morgan and the Van der Linde gang are forced to flee into the wild, pursued relentlessly by federal agents.' },
+    { id:4,  appid:1091500, name:'Cyberpunk 2077',             year:2020, genres:['RPG','Action'],             score:86, desc:'An open-world RPG set in Night City. Play as a cyberpunk mercenary wrapped up in a do-or-die fight for survival, implanted with a chip that makes you a legend.' },
+    { id:5,  appid:1145360, name:'Hades',                      year:2020, genres:['Roguelike','Action'],       score:93, desc:'Defy the god of the dead in this rogue-like dungeon crawler. Battle through the ever-shifting Underworld, arm yourself with ancient powers and discover the story of a god who defied fate.' },
+    { id:6,  appid:413150,  name:'Stardew Valley',             year:2016, genres:['Simulation','RPG'],         score:89, desc:"You've inherited your grandfather's old farm plot. Armed with hand-me-down tools and a few coins, you set out to begin a new life — growing crops, tending animals and exploring a hidden mine." },
+    { id:7,  appid:782330,  name:'DOOM Eternal',               year:2020, genres:['Shooter','Action'],         score:88, desc:"Hell's armies have invaded Earth. Become the Slayer in an epic single-player campaign to raze demon strongholds to the ground." },
+    { id:8,  appid:814380,  name:'Sekiro: Shadows Die Twice',  year:2019, genres:['Action','RPG'],             score:90, desc:'Carve your own path in the deeply personal tale of a shinobi\'s struggle in late 1500s Sengoku Japan. Defeat enemies with stealth, sword and a cunning prosthetic arm.' },
+    { id:9,  appid:367520,  name:'Hollow Knight',              year:2017, genres:['Platformer','Metroidvania'],score:87, desc:'A challenging underground action-adventure in a vast interconnected world. Explore twisting caverns, battle tainted creatures and befriend bizarre bugs in a fallen kingdom.' },
+    { id:10, appid:504230,  name:'Celeste',                    year:2018, genres:['Platformer','Indie'],       score:94, desc:'Help Madeline survive her inner demons on her journey to the top of Celeste Mountain. Die hundreds of times, learn from each fall and master the tight controls.' },
+    { id:11, appid:620,     name:'Portal 2',                   year:2011, genres:['Puzzle','Platformer'],      score:95, desc:"Sequel to the acclaimed Portal. Face off against Aperture's diabolical chambers and unravel the history of the facility — with or without a co-op partner." },
+    { id:12, appid:632470,  name:'Disco Elysium',              year:2019, genres:['RPG','Adventure'],          score:91, desc:'A groundbreaking role playing game. Wake up in a hotel room with no memory and descend into the city of Revachol to investigate a murder — building a detective unlike any other.' }
   ];
 
-  function coverUrl(appid) { return 'https://cdn.cloudflare.steamstatic.com/steam/apps/' + appid + '/library_600x900.jpg'; }
-  function bgUrl(appid)    { return 'https://cdn.cloudflare.steamstatic.com/steam/apps/' + appid + '/header.jpg'; }
-  function fallbackBg(id) { var h = (id * 47) % 360; return 'linear-gradient(135deg,hsl(' + h + ',40%,15%),hsl(' + ((h+50)%360) + ',55%,10%))'; }
+  function artUrl(id)    { return 'https://cdn.cloudflare.steamstatic.com/steam/apps/' + id + '/header.jpg'; }
+  function posterUrl(id) { return 'https://cdn.cloudflare.steamstatic.com/steam/apps/' + id + '/library_600x900.jpg'; }
+  function fbg(id)       { var h=(id*47)%360; return 'linear-gradient(135deg,hsl('+h+',40%,14%),hsl('+((h+55)%360)+',55%,9%))'; }
+  function sc(s)         { return s>=80?'g':s>=65?'y':'r'; }
+  function starSvg(on)   { return '<svg width="12" height="12" viewBox="0 0 24 24" fill="'+(on?'currentColor':'none')+'" stroke="currentColor" stroke-width="2"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>'; }
 
-  var favs = {}, sec = 'all', query = '';
-  var grid = document.getElementById('dm-grid');
-  var page = document.getElementById('dm-page');
-  var qEl  = document.getElementById('dm-q');
-  var nav  = document.getElementById('dm-nav');
+  var favs={}, view='library', gf='', query='', openG=null;
+  var sidenav = document.getElementById('dm-sidenav');
+  var grid    = document.getElementById('dm-grid');
+  var page    = document.getElementById('dm-page');
+  var qEl     = document.getElementById('dm-q');
 
-  // Build genre buttons
-  var genres = [];
-  GAMES.forEach(function(g) { g.genres.forEach(function(gn) { if (genres.indexOf(gn) < 0) genres.push(gn); }); });
-  genres.sort().forEach(function(gn) {
-    var b = document.createElement('button');
-    b.className = 'dm-sec'; b.dataset.sec = 'g:' + gn; b.textContent = gn; nav.appendChild(b);
-  });
+  var genres=[];
+  GAMES.forEach(function(g){g.genres.forEach(function(gn){if(genres.indexOf(gn)<0)genres.push(gn);});});
+  genres.sort();
 
-  function filtered() {
-    var q = query.toLowerCase();
-    return GAMES.filter(function(g) {
-      if (sec === 'fav' && !favs[g.id]) return false;
-      if (sec.slice(0,2) === 'g:' && g.genres.indexOf(sec.slice(2)) < 0) return false;
-      if (q && g.name.toLowerCase().indexOf(q) < 0 && !g.genres.some(function(x) { return x.toLowerCase().indexOf(q) >= 0; })) return false;
+  function favCount(){ return Object.keys(favs).filter(function(k){return favs[k];}).length; }
+
+  function filtered(){
+    var q=query.toLowerCase();
+    return GAMES.filter(function(g){
+      if(view==='fav'&&!favs[g.id]) return false;
+      if(gf&&g.genres.indexOf(gf)<0) return false;
+      if(q&&g.name.toLowerCase().indexOf(q)<0&&!g.genres.some(function(x){return x.toLowerCase().indexOf(q)>=0;})) return false;
       return true;
     });
   }
 
-  function updateCounts() {
-    var q = query.toLowerCase();
-    var allN = GAMES.filter(function(g) {
-      if (!q) return true;
-      return g.name.toLowerCase().indexOf(q) >= 0 || g.genres.some(function(x) { return x.toLowerCase().indexOf(q) >= 0; });
-    }).length;
-    document.getElementById('dm-all-cnt').textContent = allN;
-    document.getElementById('dm-fav-cnt').textContent = Object.keys(favs).filter(function(k) { return favs[k]; }).length;
-  }
+  function iconSvg(d){ return '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">'+d+'</svg>'; }
+  var icons={
+    lib:  iconSvg('<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>'),
+    fav:  iconSvg('<path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>'),
+    scan: iconSvg('<circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>'),
+    cog:  iconSvg('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>'),
+    back: iconSvg('<path d="M15 18l-6-6 6-6"/>'),
+    down: iconSvg('<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>'),
+    play: iconSvg('<polygon points="5 3 19 12 5 21 5 3" fill="currentColor"/>'),
+    ref:  iconSvg('<path d="M23 4v6h-6"/><path d="M1 20v-6h6"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/>'),
+    del:  iconSvg('<polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/>')
+  };
 
-  function starSvg(on) {
-    return '<svg width="12" height="12" viewBox="0 0 24 24" fill="' + (on ? 'currentColor' : 'none') + '" stroke="currentColor" stroke-width="2"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>';
-  }
-
-  function renderGrid() {
-    var games = filtered();
-    updateCounts();
-    grid.innerHTML = '';
-    if (!games.length) {
-      grid.innerHTML = '<div class="dm-empty"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" opacity=".35"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg><span>No games found</span></div>';
+  function buildSide(){
+    sidenav.innerHTML='';
+    function ni(icon,label,key,cnt){
+      var b=document.createElement('button');
+      b.className='dm-ni'+(view===key&&!openG?' active':'');
+      b.dataset.nav=key;
+      b.innerHTML=icon+' '+label;
+      if(cnt!==undefined){var em=document.createElement('em');em.textContent=cnt;b.appendChild(em);}
+      sidenav.appendChild(b);
+    }
+    if(openG){
+      var bb=document.createElement('button'); bb.className='dm-ni'; bb.dataset.action='back';
+      bb.innerHTML=icons.back+' Back'; sidenav.appendChild(bb);
+      var sl=document.createElement('div'); sl.className='dm-sl'; sl.textContent='GENRES'; sidenav.appendChild(sl);
+      openG.genres.forEach(function(gn){
+        var f=document.createElement('div'); f.className='dm-fi active'; f.textContent=gn; sidenav.appendChild(f);
+      });
       return;
     }
-    games.forEach(function(game) {
-      var card = document.createElement('div');
-      card.className = 'dm-card'; card.tabIndex = 0;
-      var img = document.createElement('img');
-      img.src = coverUrl(game.appid); img.alt = game.name; img.loading = 'lazy';
-      img.onerror = function() { this.style.display = 'none'; card.style.background = fallbackBg(game.id); };
-      var over = document.createElement('div'); over.className = 'dm-card-over';
-      var nm = document.createElement('div'); nm.className = 'dm-card-name'; nm.textContent = game.name;
-      var star = document.createElement('button');
-      star.className = 'dm-star' + (favs[game.id] ? ' on' : '');
-      star.innerHTML = starSvg(!!favs[game.id]);
-      star.setAttribute('aria-label', 'Favorite');
-      star.addEventListener('click', function(e) { e.stopPropagation(); favs[game.id] = !favs[game.id]; renderGrid(); });
-      over.appendChild(nm);
-      card.appendChild(img); card.appendChild(over); card.appendChild(star);
-      card.addEventListener('click', function() { openGame(game); });
-      card.addEventListener('keydown', function(e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openGame(game); } });
+    ni(icons.lib,  'Library',  'library', GAMES.length);
+    ni(icons.fav,  'Favorites','fav',     favCount());
+    ni(icons.scan, 'Scan',     'scan');
+    ni(icons.cog,  'Settings', 'settings');
+
+    var gl=document.createElement('div'); gl.className='dm-sl'; gl.textContent='GENRES'; sidenav.appendChild(gl);
+    function fi(label,val){
+      var f=document.createElement('button'); f.className='dm-fi'+(gf===val?' active':'');
+      f.dataset.genre=val; f.textContent=label; sidenav.appendChild(f);
+    }
+    fi('All','');
+    genres.forEach(function(gn){fi(gn,gn);});
+
+    var dh=document.createElement('div'); dh.className='dm-drop';
+    dh.innerHTML=icons.down+' Drop a .exe or ROM to add'; sidenav.appendChild(dh);
+  }
+
+  sidenav.addEventListener('click',function(e){
+    if(e.target.closest('[data-action="back"]')){ closeGame(); return; }
+    var nb=e.target.closest('[data-nav]');
+    if(nb){ view=nb.dataset.nav; gf=''; buildSide(); renderGrid(); return; }
+    var gb=e.target.closest('[data-genre]');
+    if(gb){ gf=gb.dataset.genre; buildSide(); renderGrid(); }
+  });
+
+  function renderGrid(){
+    var games=filtered(); grid.innerHTML='';
+    if(!games.length){
+      grid.innerHTML='<div class="dm-empty">'+icons.scan+'<span>No games found</span></div>';
+      return;
+    }
+    games.forEach(function(game){
+      var card=document.createElement('div'); card.className='dm-card'; card.tabIndex=0;
+      var art=document.createElement('div'); art.className='dm-card-art';
+      var img=document.createElement('img'); img.src=artUrl(game.appid); img.alt=game.name; img.loading='lazy';
+      img.onerror=function(){this.style.display='none'; art.style.background=fbg(game.id);};
+      if(game.score){
+        var sb=document.createElement('div'); sb.className='dm-score '+sc(game.score); sb.textContent=game.score; art.appendChild(sb);
+      }
+      var star=document.createElement('button'); star.className='dm-cstar'+(favs[game.id]?' on':'');
+      star.innerHTML=starSvg(!!favs[game.id]); star.setAttribute('aria-label','Favorite');
+      star.addEventListener('click',function(e){e.stopPropagation(); favs[game.id]=!favs[game.id]; renderGrid(); buildSide();});
+      art.appendChild(img); art.appendChild(star);
+      var txt=document.createElement('div'); txt.className='dm-card-txt';
+      var nm=document.createElement('div'); nm.className='dm-card-name'; nm.textContent=game.name;
+      var yr=document.createElement('div'); yr.className='dm-card-year'; yr.textContent=game.year;
+      txt.appendChild(nm); txt.appendChild(yr);
+      card.appendChild(art); card.appendChild(txt);
+      card.addEventListener('click',function(){openGame(game);});
+      card.addEventListener('keydown',function(e){if(e.key==='Enter')openGame(game);});
       grid.appendChild(card);
     });
   }
 
-  function openGame(game) {
-    page.innerHTML = '';
-    // Hero strip
-    var ph = document.createElement('div'); ph.className = 'dm-ph';
-    var pbg = document.createElement('div'); pbg.className = 'dm-ph-bg'; pbg.style.backgroundImage = 'url(' + bgUrl(game.appid) + ')';
-    var pco = document.createElement('div'); pco.className = 'dm-ph-cover';
-    var ci = document.createElement('img'); ci.src = coverUrl(game.appid); ci.alt = game.name; ci.loading = 'lazy';
-    ci.onerror = function() { this.style.display = 'none'; pco.style.background = fallbackBg(game.id); pco.style.height = '150px'; };
-    pco.appendChild(ci);
-    var back = document.createElement('button'); back.className = 'dm-ph-back';
-    back.innerHTML = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M15 18l-6-6 6-6"/></svg> Library';
-    back.addEventListener('click', closeGame);
-    ph.appendChild(pbg); ph.appendChild(pco); ph.appendChild(back);
-    // Info
-    var info = document.createElement('div'); info.className = 'dm-info';
-    var h3 = document.createElement('h3'); h3.textContent = game.name;
-    var chips = document.createElement('div'); chips.className = 'dm-chips';
-    var yc = document.createElement('span'); yc.className = 'dm-chip'; yc.textContent = game.year; chips.appendChild(yc);
-    game.genres.forEach(function(gn) { var c = document.createElement('span'); c.className = 'dm-chip'; c.textContent = gn; chips.appendChild(c); });
-    if (game.score) { var sc = document.createElement('span'); sc.className = 'dm-chip score'; sc.textContent = '★ ' + game.score; chips.appendChild(sc); }
-    var desc = document.createElement('p'); desc.className = 'dm-desc'; desc.textContent = game.desc;
-    var actions = document.createElement('div'); actions.className = 'dm-actions';
-    // Play button
-    var play = document.createElement('button'); play.className = 'dm-play';
-    play.innerHTML = '<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg> Play';
-    play.addEventListener('click', function() {
-      play.className = 'dm-play busy';
-      play.innerHTML = '<span style="width:12px;height:12px;border:2px solid rgba(255,255,255,.25);border-top-color:#fff;border-radius:50%;display:inline-block;animation:dm-spin .7s linear infinite"></span> Launching…';
-      setTimeout(function() {
-        play.className = 'dm-play'; play.innerHTML = '<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg> Play';
-      }, 2200);
+  function openGame(game){
+    openG=game; page.innerHTML='';
+    var scroll=document.createElement('div'); scroll.className='dm-gscroll';
+    var body=document.createElement('div'); body.className='dm-gbody';
+    // Cover column
+    var cov=document.createElement('div'); cov.className='dm-gcov';
+    var ci=document.createElement('img'); ci.src=posterUrl(game.appid); ci.alt=game.name; ci.loading='lazy';
+    ci.onerror=function(){this.style.display='none'; cov.style.background=fbg(game.id); cov.style.minHeight='200px'; cov.style.borderRadius='8px';};
+    cov.appendChild(ci);
+    // Details
+    var det=document.createElement('div'); det.className='dm-gdet';
+    var title=document.createElement('h3'); title.className='dm-gtitle'; title.textContent=game.name;
+    var chips=document.createElement('div'); chips.className='dm-chips';
+    game.genres.forEach(function(gn){var c=document.createElement('span');c.className='dm-chip';c.textContent=gn;chips.appendChild(c);});
+    var yc=document.createElement('span'); yc.className='dm-chip'; yc.textContent=game.year; chips.appendChild(yc);
+    // Buttons
+    var btns=document.createElement('div'); btns.className='dm-gbtns';
+    var play=document.createElement('button'); play.className='dm-bplay';
+    play.innerHTML=icons.play+' Play';
+    play.addEventListener('click',function(){
+      play.className='dm-bplay busy';
+      play.innerHTML='<span style="width:11px;height:11px;border:2px solid rgba(255,255,255,.2);border-top-color:#fff;border-radius:50%;display:inline-block;animation:dm-spin .7s linear infinite"></span> Launching…';
+      setTimeout(function(){ play.className='dm-bplay'; play.innerHTML=icons.play+' Play'; }, 2200);
     });
-    // Favourite button
-    var fb = document.createElement('button');
-    function refreshFb() {
-      fb.className = 'dm-fav-btn' + (favs[game.id] ? ' on' : '');
-      fb.innerHTML = starSvg(!!favs[game.id]) + ' ' + (favs[game.id] ? 'Unfavorite' : 'Favorite');
-    }
-    refreshFb();
-    fb.addEventListener('click', function() { favs[game.id] = !favs[game.id]; refreshFb(); updateCounts(); });
-    actions.appendChild(play); actions.appendChild(fb);
-    info.appendChild(h3); info.appendChild(chips); info.appendChild(desc); info.appendChild(actions);
-    page.appendChild(ph); page.appendChild(info);
-    page.setAttribute('aria-hidden', 'false');
-    requestAnimationFrame(function() { page.classList.add('open'); });
-    page.scrollTop = 0;
+    var ref=document.createElement('button'); ref.className='dm-bsm'; ref.innerHTML=icons.ref+' Refresh';
+    var fvb=document.createElement('button');
+    function rfv(){ fvb.className='dm-bsm'+(favs[game.id]?' on':''); fvb.innerHTML=starSvg(!!favs[game.id])+(favs[game.id]?' Unfavorite':' Add to favorites'); }
+    rfv(); fvb.addEventListener('click',function(){favs[game.id]=!favs[game.id]; rfv(); buildSide();});
+    var rem=document.createElement('button'); rem.className='dm-bsm'; rem.innerHTML=icons.del+' Remove';
+    btns.appendChild(play); btns.appendChild(ref); btns.appendChild(fvb); btns.appendChild(rem);
+    // ABOUT
+    var ahd=document.createElement('div'); ahd.className='dm-shd'; ahd.textContent='ABOUT';
+    var desc=document.createElement('p'); desc.className='dm-gdesc'; desc.textContent=game.desc;
+    // ORGANIZE
+    var ohd=document.createElement('div'); ohd.className='dm-shd'; ohd.textContent='ORGANIZE';
+    var fl=document.createElement('div'); fl.className='dm-flabel'; fl.textContent='Folder';
+    var fb=document.createElement('div'); fb.className='dm-fbox'; fb.textContent='Name — Type a name to create one';
+    det.appendChild(title); det.appendChild(chips); det.appendChild(btns);
+    det.appendChild(ahd); det.appendChild(desc);
+    det.appendChild(ohd); det.appendChild(fl); det.appendChild(fb);
+    body.appendChild(cov); body.appendChild(det);
+    scroll.appendChild(body); page.appendChild(scroll);
+    page.setAttribute('aria-hidden','false');
+    requestAnimationFrame(function(){page.classList.add('open');});
+    buildSide();
   }
 
-  function closeGame() {
+  function closeGame(){
     page.classList.remove('open');
-    page.setAttribute('aria-hidden', 'true');
-    renderGrid();
+    page.setAttribute('aria-hidden','true');
+    openG=null; buildSide();
   }
 
-  nav.addEventListener('click', function(e) {
-    var btn = e.target.closest('.dm-sec');
-    if (!btn) return;
-    document.querySelectorAll('#dm-nav .dm-sec').forEach(function(b) { b.classList.remove('active'); });
-    btn.classList.add('active');
-    sec = btn.dataset.sec;
-    renderGrid();
-  });
-
-  qEl.addEventListener('input', function() { query = qEl.value; renderGrid(); });
-
-  renderGrid();
+  qEl.addEventListener('input',function(){query=qEl.value; renderGrid(); buildSide();});
+  buildSide(); renderGrid();
 })();
 </script>
 </body>
