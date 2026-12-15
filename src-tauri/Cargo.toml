@@ -1,6 +1,6 @@
 [package]
 name = "arc-launcher"
-version = "1.5.1"
+version = "1.5.2"
 description = "Arc Launcher"
 authors = ["acosonic"]
 edition = "2021"

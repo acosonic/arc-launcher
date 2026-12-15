@@ -1,6 +1,20 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title desc">
   <title id="title">Arc Launcher</title>
   <desc id="desc">Crveno-bela raketica čija krila spajaju krake ljubičastog slova A.</desc>
+  <!-- The engine runs: the three flame shapes stretch from the nozzle, each
+       at its own pace. Works where the file is shown as an image too. -->
+  <style>
+    .flame { transform-box: view-box; transform-origin: 256px 366px; animation: burn .5s ease-in-out infinite; }
+    .f2 { animation-duration: .37s; animation-delay: -.12s; }
+    .f3 { animation-duration: .29s; animation-delay: -.2s; }
+    @keyframes burn {
+      0%, 100% { transform: scale(1, 1); }
+      30% { transform: scale(.94, 1.16); }
+      55% { transform: scale(1.04, .9); }
+      80% { transform: scale(.97, 1.09); }
+    }
+    @media (prefers-reduced-motion: reduce) { .flame { animation: none; } }
+  </style>
   <defs>
     <linearGradient id="arch" x1="0.25" y1="0" x2="0.52" y2="1">
       <stop stop-color="#ad80ff"/>
@@ -45,9 +59,9 @@
     <path fill="url(#inner)" d="M211 129Q256 38 301 129L472 472H396C377 472 369 466 361 448L313 336H199L151 448C143 466 135 472 116 472H40Z"/>
   </g>
   <g id="exhaust">
-    <path fill="url(#flame)" d="M231 366C210 390 203 421 224 444L231 428Q234 456 256 483Q278 456 281 428L288 444C309 421 302 390 281 366Z"/>
-    <path fill="#ffde28" d="M256 455Q216 402 256 370Q296 402 256 455Z"/>
-    <path fill="#fff8bc" d="M256 422Q237 393 256 374Q275 393 256 422Z"/>
+    <path class="flame f1" fill="url(#flame)" d="M231 366C210 390 203 421 224 444L231 428Q234 456 256 483Q278 456 281 428L288 444C309 421 302 390 281 366Z"/>
+    <path class="flame f2" fill="#ffde28" d="M256 455Q216 402 256 370Q296 402 256 455Z"/>
+    <path class="flame f3" fill="#fff8bc" d="M256 422Q237 393 256 374Q275 393 256 422Z"/>
     <path fill="#301763" d="M200 322H312L295 361Q292 368 284 368H228Q220 368 217 361Z"/>
     <path fill="#ffbb17" d="M210 333H302L295 349H217Z"/>
   </g>
