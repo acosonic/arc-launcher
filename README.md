@@ -34,6 +34,8 @@
 - **⭐ Favorites, folders and tags** — star the games you play, put a game in a folder, and give it your own tags (co-op, finished, kids…). Filter by any of them in the sidebar; tags combine.
 - **🔍 Search** — finds games by name, genre, tag, folder, system or year, several words at once (`rpg snes`). `Ctrl+F` or `/` jumps to the box.
 - **🎮 Controller and keyboard navigation** — browse with the arrow keys or a gamepad: D-pad or stick to move, A to open, B to go back, X to favorite, Start to play, LB / RB to switch sections. The launcher ignores the controller while a game has the focus.
+- **📱 Android** — the same library on a phone or tablet: finds the games installed on the device, starts them, and takes pictures and descriptions from their Google Play pages. See [docs/ANDROID.md](docs/ANDROID.md).
+- **🕹️ ROMs start in your emulator** — Play on a ROM starts the emulator for that system from your library (add the emulator once; Scan finds it), with the ROM as its argument.
 - **🖌️ Themes** — drop a `.css` file into the themes folder to recolour or restyle the app, or a folder with Smarty-style `.tpl` templates to rebuild whole views; five examples included.
 - **▶️ YouTube trailers** — embedded player or a search link per game.
 - **🔐 Local-first** — your library and API keys are stored locally and auto-saved; keys are only sent to their own services.
@@ -95,6 +97,7 @@ Grab a package from the [**latest release**](https://github.com/acosonic/arc-lau
 |---|---|---|
 | Windows 10 / 11 | `-setup.exe` or `.msi` | Run it. Not code-signed, so SmartScreen warns: **More info → Run anyway** |
 | macOS (Apple Silicon and Intel) | `.dmg` | Open it and drag the app to Applications. Not notarised, so the first launch needs **right-click → Open** |
+| Android 7+ (64-bit ARM) | `.apk` | Open it on the device and allow the install. **Finds and starts installed games; ROMs are listed but not started yet.** See [docs/ANDROID.md](docs/ANDROID.md) |
 | Debian / Ubuntu | `.deb` | `sudo dpkg -i "Arc Launcher_*_amd64.deb"` |
 | Fedora / RHEL | `.rpm` | `sudo rpm -i "Arc Launcher-*.x86_64.rpm"` |
 | Arch | `.tar.gz` | via the included `PKGBUILD` |

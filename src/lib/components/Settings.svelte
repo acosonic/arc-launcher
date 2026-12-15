@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte'
+  import { platform } from '../platform'
   import { api } from '../tauri'
   import type { ApiKeys, Theme } from '../types'
   import { loadTheme } from '../theme'
@@ -60,7 +61,7 @@
   }
 </script>
 
-<div data-ui="settings" class="h-full overflow-y-auto p-8">
+<div data-ui="settings" class="h-full overflow-y-auto p-4 md:p-8">
   <div class="max-w-lg">
     <h1 class="text-xl font-bold mb-1">Settings</h1>
     <p class="text-sm text-dim mb-8">Keys are stored locally and only sent to their respective services. Changes save automatically.</p>
@@ -108,7 +109,7 @@
     </div>
 
     <h2 class="text-base font-semibold mt-10 mb-1">Theme</h2>
-    <p class="text-sm text-dim mb-4">Themes are CSS files, or folders with CSS and templates, in the themes folder. Add your own or edit the examples; changes apply when you come back to this window.</p>
+    <p class="text-sm text-dim mb-4">{#if $platform.mobile}Pick one of the built-in themes. Adding your own is possible on a computer only for now.{:else}Themes are CSS files, or folders with CSS and templates, in the themes folder. Add your own or edit the examples; changes apply when you come back to this window.{/if}</p>
     <div class="flex flex-col gap-1.5">
       <div class="flex gap-2">
         <select id="theme" bind:value={activeTheme} on:change={chooseTheme}
@@ -118,10 +119,12 @@
             <option value={t.id}>{t.name}</option>
           {/each}
         </select>
+        {#if !$platform.mobile}
         <button on:click={() => api.openThemesFolder()}
           class="bg-surface hover:bg-border border border-border px-4 py-2.5 rounded-lg text-sm text-dim hover:text-bright transition-colors whitespace-nowrap">
           Open folder
         </button>
+        {/if}
         <button on:click={refreshThemes}
           class="bg-surface hover:bg-border border border-border px-4 py-2.5 rounded-lg text-sm text-dim hover:text-bright transition-colors">
           Reload

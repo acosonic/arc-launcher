@@ -53,6 +53,8 @@ const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), selec
 function visible(el: HTMLElement): boolean {
   const r = el.getBoundingClientRect()
   if (r.width < 1 || r.height < 1) return false
+  // A closed drawer is still laid out, off screen; it is marked inert.
+  if (el.closest('[inert]')) return false
   const s = getComputedStyle(el)
   return s.visibility !== 'hidden' && s.display !== 'none'
 }

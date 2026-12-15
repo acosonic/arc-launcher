@@ -204,6 +204,204 @@ pub async fn find_youtube(name: &str, yt_key: &str) -> (Option<String>, String) 
     (video_id, query)
 }
 
+/// What an app's Google Play page says about it.
+#[derive(Debug, PartialEq, Default)]
+pub struct StoreInfo {
+    pub description: Option<String>,
+    /// From the store category, e.g. "Sports" for GAME_SPORTS.
+    pub genre: Option<String>,
+    /// The app's icon.
+    pub image: Option<String>,
+    /// Key art (the wide picture at the top of the page), else the first screenshot.
+    pub cover: Option<String>,
+    pub screenshots: Vec<String>,
+    /// The trailer on YouTube, when the page has one.
+    pub video_id: Option<String>,
+}
+
+const STORE_IMAGES: &str = "https://play-lh.googleusercontent.com/";
+const MAX_SCREENSHOTS: usize = 8;
+
+/// The value of `name="…"` inside one HTML tag.
+fn attr<'a>(tag: &'a str, name: &str) -> Option<&'a str> {
+    let key = format!(" {}=\"", name);
+    let start = tag.find(&key)? + key.len();
+    let end = start + tag[start..].find('"')?;
+    Some(&tag[start..end])
+}
+
+/// A Play image address without its size suffix (`=w526-h296`), so that a
+/// size of our own can be asked for.
+fn image_base(src: &str) -> Option<&str> {
+    if !src.starts_with(STORE_IMAGES) {
+        return None;
+    }
+    Some(src.rsplit_once('=').map(|(base, _)| base).unwrap_or(src))
+}
+
+/// Pictures and trailer from the visible part of a Play page. Unlike the
+/// schema.org block this is not a published format: screenshots are found
+/// by their accessibility label ("Screenshot 1 of 8") and the `image`
+/// microdata mark, key art by being the page's wide 16:9 picture. If the
+/// page changes, this finds nothing and the game keeps its icon.
+fn parse_play_media(html: &str, info: &mut StoreInfo) {
+    let mut rest = html;
+    let mut key_art: Option<String> = None;
+    while let Some(at) = rest.find("<img ") {
+        rest = &rest[at..];
+        let Some(end) = rest.find('>') else { break };
+        let tag = &rest[..end];
+        rest = &rest[end..];
+        let Some(src) = attr(tag, "src") else { continue };
+        let Some(base) = image_base(src) else { continue };
+        let alt = attr(tag, "alt").unwrap_or("");
+        if alt.starts_with("Screenshot ") && attr(tag, "itemprop") == Some("image") {
+            if info.screenshots.len() < MAX_SCREENSHOTS {
+                info.screenshots.push(format!("{}=w1280", base));
+            }
+        } else if key_art.is_none() && alt.is_empty() && src.ends_with("=w648-h364") {
+            key_art = Some(format!("{}=w960", base));
+        }
+    }
+    info.cover = key_art.or_else(|| info.screenshots.first().cloned());
+
+    const TRAILER: &str = "data-trailer-url=\"https://www.youtube.com/embed/";
+    if let Some(at) = html.find(TRAILER) {
+        let id: String = html[at + TRAILER.len()..]
+            .chars()
+            .take_while(|c| c.is_ascii_alphanumeric() || *c == '-' || *c == '_')
+            .collect();
+        if (6..=20).contains(&id.len()) {
+            info.video_id = Some(id);
+        }
+    }
+}
+
+/// "GAME_ROLE_PLAYING" -> "Role Playing"; a bare "GAME" gives nothing.
+fn store_genre(category: &str) -> Option<String> {
+    let words: Vec<String> = category
+        .trim_start_matches("GAME_")
+        .split('_')
+        .filter(|w| !w.is_empty() && *w != "GAME")
+        .map(|w| {
+            let lower = w.to_lowercase();
+            let mut c = lower.chars();
+            c.next().map(|f| f.to_uppercase().collect::<String>() + c.as_str()).unwrap_or_default()
+        })
+        .collect();
+    (!words.is_empty()).then(|| words.join(" "))
+}
+
+/// Reads the schema.org description of the app that a Play page carries for
+/// search engines (a JSON block of type SoftwareApplication). That block is
+/// the documented, machine-readable part of the page; the rest is not read.
+pub fn parse_play_store(html: &str) -> Option<StoreInfo> {
+    let mut rest = html;
+    while let Some(at) = rest.find("application/ld+json") {
+        rest = &rest[at..];
+        let start = rest.find('>')? + 1;
+        let end = start + rest[start..].find("</script>")?;
+        let block = &rest[start..end];
+        rest = &rest[end..];
+        let Ok(v) = serde_json::from_str::<serde_json::Value>(block) else { continue };
+        if v.get("@type").and_then(|t| t.as_str()) != Some("SoftwareApplication") {
+            continue;
+        }
+        let text = |key: &str| v.get(key).and_then(|x| x.as_str()).map(str::trim).filter(|s| !s.is_empty()).map(String::from);
+        let mut info = StoreInfo {
+            description: text("description"),
+            genre: text("applicationCategory").as_deref().and_then(store_genre),
+            image: text("image"),
+            ..StoreInfo::default()
+        };
+        parse_play_media(html, &mut info);
+        return Some(info);
+    }
+    None
+}
+
+/// Looks an installed app up on Google Play by its package name, which
+/// identifies it exactly (a lookup by name can find a different game).
+/// None when the app is not on Play or the page cannot be read.
+pub async fn fetch_play_store(package: &str) -> Option<StoreInfo> {
+    let client = reqwest::Client::builder()
+        .timeout(std::time::Duration::from_secs(10))
+        .build()
+        .ok()?;
+    let res = client
+        .get("https://play.google.com/store/apps/details")
+        .query(&[("id", package), ("hl", "en")])
+        .header("User-Agent", "Mozilla/5.0 (Linux; Android 14) ArcLauncher")
+        .send()
+        .await
+        .ok()?;
+    if !res.status().is_success() {
+        return None;
+    }
+    parse_play_store(&res.text().await.ok()?)
+}
+
+pub const KIND_ANDROID: &str = "android";
+pub const APP_SCHEME: &str = "android-app://";
+
+/// A library entry for an installed Android app. Its name and icon come from
+/// the device; description, genre, pictures and trailer from its Google Play
+/// page, which is found by package name and so is certainly the same app.
+/// Only when Play has nothing (an app from elsewhere) and `lookup` is set
+/// (the Refresh button) is it looked up by name, which can find a different
+/// game of the same name.
+pub async fn build_app_game(package: &str, label: &str, icon: Option<String>, keys: &ApiKeys, lookup: bool) -> Game {
+    let found = fetch_play_store(package).await;
+    let lookup = lookup && found.is_none();
+    let store = found.unwrap_or_default();
+    let (meta, yt_id, yt_query) = if lookup {
+        let mut meta = fetch_rawg(label, &keys.rawg).await;
+        if meta.is_none() {
+            meta = fetch_thegamesdb(label, &keys.thegamesdb).await;
+        }
+        let (yt_id, yt_query) = find_youtube(label, &keys.youtube).await;
+        (meta, yt_id, Some(yt_query))
+    } else {
+        (None, None, None)
+    };
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH).unwrap_or_default().as_millis() as i64;
+
+    Game {
+        id: uuid::Uuid::new_v4().to_string(),
+        // The name on the device is the one the user knows it by.
+        name: label.to_string(),
+        executable_path: format!("{}{}", APP_SCHEME, package),
+        cover_url: meta.as_ref().and_then(|r| r.cover_url.clone()).or(store.cover.clone()),
+        background_url: meta.as_ref().and_then(|r| r.background_url.clone()).or(store.cover),
+        screenshots: meta
+            .as_ref()
+            .map(|r| r.screenshots.clone())
+            .filter(|s| !s.is_empty())
+            .unwrap_or(store.screenshots),
+        description: meta.as_ref().and_then(|r| r.description.clone()).or(store.description),
+        genres: meta
+            .as_ref()
+            .map(|r| r.genres.clone())
+            .filter(|g| !g.is_empty())
+            .unwrap_or_else(|| store.genre.into_iter().collect()),
+        release_year: meta.as_ref().and_then(|r| r.release_year),
+        metacritic: meta.as_ref().and_then(|r| r.metacritic),
+        youtube_video_id: yt_id.or(store.video_id),
+        youtube_search_query: yt_query,
+        platform: Some("Android".into()),
+        kind: KIND_ANDROID.to_string(),
+        emu_platform: None,
+        icon: icon.or(store.image),
+        launch_args: None,
+        favorite: false,
+        folder: None,
+        tags: Vec::new(),
+        added_at: now,
+        last_played: None,
+    }
+}
+
 pub async fn build_game(path: String, keys: &ApiKeys) -> Game {
     let detected = platform::classify(Path::new(&path));
     // An emulator is not a game: looking it up would return a random title.
@@ -238,11 +436,74 @@ pub async fn build_game(path: String, keys: &ApiKeys) -> Game {
         platform: rawg.as_ref().and_then(|r| r.platform.clone()),
         kind: detected.kind.to_string(),
         emu_platform: detected.platform.map(String::from),
+        icon: None,
         launch_args: None,
         favorite: false,
         folder: None,
         tags: Vec::new(),
         added_at: now,
         last_played: None,
+    }
+}
+
+#[cfg(test)]
+mod store_tests {
+    use super::*;
+
+    #[test]
+    fn reads_the_app_block_of_a_play_page() {
+        let html = r#"<html><head>
+            <script type="application/ld+json" nonce="x">{"@type":"Organization","name":"Other"}</script>
+            <script type="application/ld+json" nonce="y">{"@context":"https://schema.org","@type":"SoftwareApplication",
+              "name":"8 Ball Pool","description":" Play online pool! ","applicationCategory":"GAME_SPORTS",
+              "image":"https://play-lh.googleusercontent.com/abc"}</script></head></html>"#;
+        assert_eq!(
+            parse_play_store(html),
+            Some(StoreInfo {
+                description: Some("Play online pool!".into()),
+                genre: Some("Sports".into()),
+                image: Some("https://play-lh.googleusercontent.com/abc".into()),
+                ..StoreInfo::default()
+            })
+        );
+        assert_eq!(parse_play_store("<html>not found</html>"), None);
+        assert_eq!(parse_play_store(r#"<script type="application/ld+json">{broken</script>"#), None);
+    }
+
+    #[test]
+    fn reads_pictures_and_trailer() {
+        let page = |body: &str| format!(
+            r#"<script type="application/ld+json">{{"@type":"SoftwareApplication","name":"X"}}</script>{}"#, body);
+        let html = page(r#"
+            <img src="https://play-lh.googleusercontent.com/icon=s48" alt="Icon image" itemprop="image" />
+            <img src="https://play-lh.googleusercontent.com/key=w648-h364" srcset="x 2x" class="c" />
+            <img src="https://play-lh.googleusercontent.com/a/avatar=s32-mo" aria-hidden="true" />
+            <img src="https://play-lh.googleusercontent.com/one=w526-h296" class="c" alt="Screenshot 1 of 2" itemprop="image" />
+            <img src="https://play-lh.googleusercontent.com/two=w526-h296" class="c" alt="Screenshot 2 of 2" itemprop="image" />
+            <img src="https://elsewhere.example/x=w526-h296" alt="Screenshot 3 of 2" itemprop="image" />
+            <img src="https://play-lh.googleusercontent.com/other=w526-h296" alt="Thumbnail image" />
+            <button aria-label="Play trailer" data-trailer-url="https://www.youtube.com/embed/MkKWx0uVyRw?ps=play&amp;x=1"></button>"#);
+        let info = parse_play_store(&html).unwrap();
+        assert_eq!(info.cover.as_deref(), Some("https://play-lh.googleusercontent.com/key=w960"));
+        assert_eq!(info.screenshots, [
+            "https://play-lh.googleusercontent.com/one=w1280",
+            "https://play-lh.googleusercontent.com/two=w1280",
+        ]);
+        assert_eq!(info.video_id.as_deref(), Some("MkKWx0uVyRw"));
+
+        // No key art: the first screenshot stands in. Nothing found: nothing set.
+        let html = page(r#"<img src="https://play-lh.googleusercontent.com/one=w526-h296" alt="Screenshot 1 of 1" itemprop="image" />"#);
+        assert_eq!(parse_play_store(&html).unwrap().cover.as_deref(), Some("https://play-lh.googleusercontent.com/one=w1280"));
+        let bare = parse_play_store(&page("<p>changed layout</p>")).unwrap();
+        assert!(bare.cover.is_none() && bare.screenshots.is_empty() && bare.video_id.is_none());
+    }
+
+    #[test]
+    fn turns_store_categories_into_genres() {
+        assert_eq!(store_genre("GAME_ROLE_PLAYING").as_deref(), Some("Role Playing"));
+        assert_eq!(store_genre("GAME_ACTION").as_deref(), Some("Action"));
+        assert_eq!(store_genre("PRODUCTIVITY").as_deref(), Some("Productivity"));
+        assert_eq!(store_genre("GAME"), None);
+        assert_eq!(store_genre(""), None);
     }
 }

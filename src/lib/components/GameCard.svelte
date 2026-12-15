@@ -1,20 +1,19 @@
 <script lang="ts">
   import { createEventDispatcher } from 'svelte'
+  import { canHover, canPlay, launch, platform } from '../platform'
   import { api } from '../tauri'
   import type { Game } from '../types'
-  import PlaceholderArt from './PlaceholderArt.svelte'
   import Cover from './Cover.svelte'
   import TemplateView from './TemplateView.svelte'
   import { component, gameData, toggleFavorite, type TemplateAction } from '../tpl/view'
   export let game: Game
   let hovered = false
   let focused = false
-  let imgError = false
   const emit = createEventDispatcher()
 
   async function play(e: MouseEvent) {
     e.stopPropagation()
-    await api.launchGame(game.id)
+    await launch(game)
   }
 
   async function star(e?: MouseEvent) {
@@ -27,7 +26,7 @@
   $: data = { game: gameData(game) }
   $: slots = { cover: component(Cover, () => ({ game })) }
   function onAction(a: TemplateAction) {
-    if (a.action === 'play') api.launchGame(game.id)
+    if (a.action === 'play') launch(game)
     else if (a.action === 'open') emit('select', game)
     else if (a.action === 'favorite') star()
   }
@@ -42,20 +41,15 @@
   on:blur={() => focused = false}
   class="cursor-pointer relative rounded-xl overflow-hidden border border-border hover:border-accent/40 transition-all duration-200 hover:scale-[1.02] hover:shadow-xl"
   on:click={() => emit('select', game)}
-  on:mouseenter={() => hovered = true}
+  on:mouseenter={() => hovered = canHover}
   on:mouseleave={() => hovered = false}
   on:keydown={e => e.key === 'Enter' && emit('select', game)}
   role="button" tabindex="0"
 >
   <div class="aspect-[2/3] bg-surface relative overflow-hidden">
-    {#if game.cover_url && !imgError}
-      <img src={game.cover_url} alt={game.name} class="w-full h-full object-cover"
-        on:error={() => imgError = true} />
-    {:else}
-      <PlaceholderArt name={game.name} />
-    {/if}
+    <Cover {game} />
 
-    {#if hovered || focused}
+    {#if (hovered || focused) && canPlay(game, $platform)}
       <div class="absolute inset-0 bg-bg/70 flex items-center justify-center">
         <button data-ui="card-play" tabindex="-1" on:click={play}
           class="w-11 h-11 rounded-full bg-accent hover:bg-accent-h text-on-accent flex items-center justify-center transition-colors shadow-lg">

@@ -44,6 +44,10 @@ pub struct ScanResult {
 /// Folder names never worth descending into.
 fn skip_dir(name: &str) -> bool {
     let n = name.to_ascii_lowercase();
+    // Android keeps other apps' private data here; it cannot be read anyway.
+    if cfg!(target_os = "android") && n == "android" {
+        return true;
+    }
     n.starts_with('.')
         || n.starts_with('$')
         || matches!(

@@ -31,6 +31,7 @@ export function gameData(game: Game) {
     ...game,
     is_rom: game.kind === 'rom',
     is_emulator: game.kind === 'emulator',
+    is_android: game.kind === 'android',
     initials: initials(game.name),
     gradient: coverGradient(game.name),
     youtube_url: game.youtube_video_id

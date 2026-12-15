@@ -12,7 +12,10 @@ export interface Game {
   youtube_video_id: string | null
   youtube_search_query: string | null
   platform: string | null
-  kind: 'native' | 'rom' | 'emulator'
+  /** 'android' is an installed Android app; executable_path is android-app://<package>. */
+  kind: 'native' | 'rom' | 'emulator' | 'android'
+  /** The app's own icon as a data URL (Android apps). */
+  icon?: string | null
   emu_platform: string | null
   launch_args: string | null
   favorite: boolean
@@ -45,6 +48,42 @@ export interface ThemeState {
   /** Selected theme id; null is the built-in look. */
   active: string | null
   folder: string
+}
+
+export interface PlatformInfo {
+  /** "linux", "windows", "macos", "android" or "ios". */
+  os: string
+  mobile: boolean
+  /** False where starting a game is not built yet. */
+  can_launch: boolean
+  /** False where the app shows its own folder picker. */
+  folder_dialog: boolean
+  /** True where apps installed on the device can be added as games. */
+  installed_apps: boolean
+}
+
+export interface InstalledApp {
+  package: string
+  label: string
+  /** Marked as a game by its developer. */
+  game: boolean
+  /** Came with the device. */
+  system: boolean
+  in_library: boolean
+}
+
+export interface StorageAccess {
+  /** True when games on shared storage can be read. */
+  granted: boolean
+  /** Storage volumes to browse and scan (Android); empty elsewhere. */
+  roots: string[]
+  error: string | null
+}
+
+export interface FolderListing {
+  path: string
+  parent: string | null
+  folders: { name: string; path: string }[]
 }
 
 export interface ScanCandidate {

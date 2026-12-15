@@ -1,7 +1,7 @@
 {
   "name": "arc-launcher",
   "private": true,
-  "version": "1.4.0",
+  "version": "1.5.0",
   "type": "module",
   "scripts": {
     "dev": "tauri dev",
@@ -9,6 +9,7 @@
     "preview": "vite preview",
     "vite:dev": "vite",
     "vite:build": "vite build",
+    "tauri": "tauri",
     "test": "vitest run"
   },
   "devDependencies": {

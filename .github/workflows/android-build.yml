@@ -1,0 +1,164 @@
+name: Android build
+
+# Builds an .apk for 64-bit ARM phones and tablets (almost every Android
+# device made since 2017).
+#  - pull requests: build only, the .apk is kept as a workflow artifact
+#  - version tags (v*): build and attach the .apk to that release
+#  - manual run: build and attach to the release named in the "tag" input
+#
+# The Android project (src-tauri/gen/android) is not kept in the repository:
+# it is generated here by "tauri android init". The app's own Android code is
+# the plugin in src-tauri/plugins/arc-android.
+#
+# Signing: Android installs an update only when it is signed with the same
+# key as the installed app. With the repository secrets
+#   ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS
+# the .apk is signed with that key. Without them it is signed with a key made
+# for this run alone: it installs, but a later build will not update it (the
+# old one has to be uninstalled first).
+on:
+  pull_request:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to attach the .apk to (e.g. v1.5.0)
+        required: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android,armv7-linux-androideabi,i686-linux-android,x86_64-linux-android
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - name: Point Tauri at the Android NDK
+        run: |
+          test -d "$ANDROID_HOME" || { echo "No Android SDK on this runner"; exit 1; }
+          test -d "$ANDROID_NDK_LATEST_HOME" || { echo "No Android NDK on this runner"; exit 1; }
+          echo "NDK_HOME=$ANDROID_NDK_LATEST_HOME" >> "$GITHUB_ENV"
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - name: Run frontend tests
+        run: npm test
+
+      - name: Generate the Android project
+        run: npx tauri android init --ci
+
+      # Launcher icon. Android shows only the middle of an adaptive icon and
+      # fills the rest of its shape with a background colour, so the icon is
+      # prepared for that (src-tauri/icons/android-adaptive): the whole logo
+      # inside the visible part, on the "orbita" background (stars and a blue glow).
+      #
+      # A plain transparent PNG without the adaptive layers was tried
+      # (src-tauri/icons/android): the launcher it was tested on (HyperOS,
+      # Android 16) does not keep the transparency, it puts the PNG on a
+      # white plate of its own.
+      - name: Use the app icon
+        run: |
+          RES=src-tauri/gen/android/app/src/main/res
+          find "$RES" -name 'ic_launcher*' -delete
+          cp -r src-tauri/icons/android-adaptive/. "$RES"/
+          find "$RES" -name 'ic_launcher*' | sort
+
+      # Gradle downloads its plugins and libraries on every run otherwise, and
+      # the servers refuse a runner that asks too often (429).
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('package-lock.json', 'src-tauri/Cargo.lock') }}
+          restore-keys: gradle-${{ runner.os }}-
+
+      - name: Build the .apk
+        run: |
+          # A refused download is not a fault in the code: wait and try again.
+          for attempt in 1 2 3; do
+            if npx tauri android build --apk --target aarch64 --ci; then exit 0; fi
+            echo "::warning::Build attempt $attempt failed"
+            [ "$attempt" = 3 ] || sleep $((attempt * 90))
+          done
+          exit 1
+
+      - name: Sign the .apk
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          TOOLS="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
+          APK="$(find src-tauri/gen/android/app/build/outputs/apk -name '*.apk' | head -1)"
+          test -n "$APK" || { echo "The build produced no .apk"; exit 1; }
+          echo "Built: $APK"
+
+          KEYSTORE="$RUNNER_TEMP/signing.jks"
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > "$KEYSTORE"
+          else
+            echo "::warning::No signing key in the repository secrets: signed with a key made for this run. Uninstall this build before installing another."
+            export KEYSTORE_PASSWORD=android KEY_ALIAS=arc
+            keytool -genkeypair -keystore "$KEYSTORE" -storepass android -keypass android \
+              -alias arc -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Arc Launcher test build"
+          fi
+
+          VERSION="$(node -p "require('./package.json').version")"
+          OUT="Arc.Launcher_${VERSION}_android-arm64.apk"
+          "$TOOLS/apksigner" sign --ks "$KEYSTORE" --ks-pass env:KEYSTORE_PASSWORD \
+            --ks-key-alias "$KEY_ALIAS" --out "$OUT" "$APK"
+          rm -f "$KEYSTORE"
+          echo "APK=$OUT" >> "$GITHUB_ENV"
+          echo "TOOLS=$TOOLS" >> "$GITHUB_ENV"
+
+      - name: Check the .apk
+        run: |
+          "$TOOLS/apksigner" verify --verbose "$APK" | head -8
+          # Which key signed it: this must stay the same from release to release.
+          "$TOOLS/apksigner" verify --print-certs "$APK" | grep -E "certificate (DN|SHA-256)"
+          "$TOOLS/aapt2" dump badging "$APK" | grep -E "^package:|sdkVersion|uses-permission|native-code|application-label:"
+          "$TOOLS/aapt2" dump badging "$APK" | grep -E "^application-icon|^application:" | head -8
+          "$TOOLS/aapt2" dump badging "$APK" | grep -q "MANAGE_EXTERNAL_STORAGE" || { echo "The storage permission is missing from the manifest"; exit 1; }
+          unzip -l "$APK" | grep -E 'lib/arm64-v8a/.*\.so' || { echo "No native library in the .apk"; exit 1; }
+          unzip -l "$APK" | grep -c 'classes.*\.dex'
+          ls -l "$APK"
+
+      - name: Keep the .apk as a workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: arc-launcher-android
+          if-no-files-found: error
+          path: ${{ env.APK }}
+
+      - name: Attach the .apk to the release
+        if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.inputs.tag || github.ref_name }}
+        run: gh release upload "$TAG" "$APK" --clobber --repo "$GITHUB_REPOSITORY"

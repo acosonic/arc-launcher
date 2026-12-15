@@ -1,6 +1,6 @@
 {
   "productName": "Arc Launcher",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "identifier": "com.acosonic.arc-launcher",
   "build": {
     "frontendDist": "../dist",
