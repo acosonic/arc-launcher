@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Arc Launcher — a fast, minimal game launcher</title>
+<meta name="description" content="A fast, minimal launcher for your PC games, ROMs, emulators and Android games. About 10 MB, no Electron. Linux, Windows, macOS and Android.">
+<meta property="og:title" content="Arc Launcher">
+<meta property="og:description" content="A fast, minimal launcher for your PC games, ROMs, emulators and Android games.">
+<meta property="og:image" content="https://acosonic.github.io/arc-launcher/screenshot-library.png">
+<meta property="og:type" content="website">
+<link rel="icon" type="image/svg+xml" href="logo.svg">
+<style>
+  :root {
+    --bg: #0e0e13; --surface: #17171f; --raised: #1e1e29; --border: #2a2a38;
+    --text: #ececf3; --dim: #a3a3b8; --muted: #74748a;
+    --accent: #6c63ff; --accent-h: #8079ff; --warm: #ff7a45;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, Ubuntu, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: var(--accent-h); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  img { max-width: 100%; height: auto; display: block; }
+  code { font: 0.9em ui-monospace, "Cascadia Code", Menlo, monospace; background: var(--raised); padding: 0.1em 0.4em; border-radius: 4px; }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+
+  header.nav { position: sticky; top: 0; z-index: 10; background: rgba(14,14,19,.85); backdrop-filter: blur(10px); border-bottom: 1px solid var(--border); }
+  .nav .wrap { display: flex; align-items: center; gap: 28px; height: 60px; }
+  .brand { display: flex; align-items: center; gap: 10px; color: var(--text); font-weight: 700; font-size: 17px; }
+  .brand img { width: 30px; height: 30px; }
+  .nav nav { display: flex; gap: 22px; margin-left: auto; font-size: 14px; }
+  .nav nav a { color: var(--dim); }
+  .nav nav a:hover { color: var(--text); text-decoration: none; }
+  @media (max-width: 640px) { .nav nav a.opt { display: none; } }
+
+  .hero { position: relative; overflow: hidden; text-align: center; padding: 72px 0 0; }
+  .hero::before {
+    content: ""; position: absolute; inset: -20% -10% auto; height: 620px; pointer-events: none;
+    background: radial-gradient(ellipse at 50% 30%, rgba(108,99,255,.28), transparent 62%),
+                radial-gradient(ellipse at 72% 55%, rgba(255,122,69,.10), transparent 55%);
+  }
+  .hero > * { position: relative; }
+  .hero .logo { width: 104px; margin: 0 auto 20px; filter: drop-shadow(0 12px 30px rgba(108,99,255,.45)); }
+  h1 { font-size: clamp(34px, 6vw, 58px); line-height: 1.08; letter-spacing: -0.02em; margin: 0 0 18px; }
+  h1 em { font-style: normal; background: linear-gradient(100deg, #a99bff, var(--accent) 45%, var(--warm)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .lead { font-size: clamp(17px, 2.2vw, 20px); color: var(--dim); max-width: 680px; margin: 0 auto 30px; }
+  .cta { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
+  .btn { display: inline-flex; align-items: center; gap: 9px; padding: 13px 24px; border-radius: 10px; font-weight: 600; font-size: 15px; border: 1px solid var(--border); background: var(--surface); color: var(--text); transition: background .15s, transform .15s; }
+  .btn:hover { text-decoration: none; background: var(--raised); transform: translateY(-1px); }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; box-shadow: 0 8px 26px rgba(108,99,255,.38); }
+  .btn.primary:hover { background: var(--accent-h); }
+  .under { margin-top: 14px; font-size: 13px; color: var(--muted); }
+
+  .window { margin: 56px auto 0; max-width: 1040px; border: 1px solid var(--border); border-radius: 14px; overflow: hidden; background: var(--surface); box-shadow: 0 40px 100px rgba(0,0,0,.6), 0 0 0 1px rgba(255,255,255,.02); }
+  .window.flat { margin: 0; box-shadow: 0 18px 50px rgba(0,0,0,.45); }
+
+  section { padding: 88px 0 0; }
+  h2 { font-size: clamp(26px, 3.6vw, 36px); letter-spacing: -0.015em; margin: 0 0 10px; }
+  .sub { color: var(--dim); max-width: 640px; margin: 0 0 36px; }
+  .center { text-align: center; } .center .sub { margin-left: auto; margin-right: auto; }
+
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px; background: var(--border); border: 1px solid var(--border); border-radius: 14px; overflow: hidden; margin-top: 64px; }
+  .stats div { background: var(--surface); padding: 22px 12px; text-align: center; }
+  .stats b { display: block; font-size: 24px; }
+  .stats span { font-size: 13px; color: var(--muted); }
+  @media (max-width: 640px) { .stats { grid-template-columns: repeat(2, 1fr); } }
+
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 16px; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 22px; }
+  .card .ic { font-size: 24px; line-height: 1; margin-bottom: 12px; }
+  .card h3 { margin: 0 0 6px; font-size: 16px; }
+  .card p { margin: 0; font-size: 14px; color: var(--dim); }
+
+  .split { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .split figure, .three figure { margin: 0; }
+  figcaption { font-size: 13px; color: var(--muted); margin-top: 10px; text-align: center; }
+  .three { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  @media (max-width: 760px) { .split, .three { grid-template-columns: 1fr; } }
+
+  .android { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 48px; align-items: center; }
+  .android ul { padding: 0; margin: 0 0 26px; list-style: none; }
+  .android li { padding: 9px 0 9px 28px; position: relative; color: var(--dim); border-bottom: 1px solid var(--border); }
+  .android li::before { content: "✓"; position: absolute; left: 2px; color: var(--accent-h); font-weight: 700; }
+  .android li b { color: var(--text); font-weight: 600; }
+  .phones { display: flex; justify-content: center; gap: 18px; }
+  .phone { flex: 1 1 0; max-width: 230px; background: #000; border: 2px solid #33334a; border-radius: 26px; padding: 9px; box-shadow: 0 24px 60px rgba(0,0,0,.55); }
+  .phone img { border-radius: 17px; width: 100%; }
+  .phone:nth-child(2) { transform: translateY(26px); }
+  @media (max-width: 860px) { .android { grid-template-columns: 1fr; } .phones { gap: 10px; } .phone { border-radius: 18px; padding: 5px; } .phone img { border-radius: 13px; } }
+
+  table { width: 100%; border-collapse: collapse; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; overflow: hidden; }
+  th, td { text-align: left; padding: 15px 20px; border-bottom: 1px solid var(--border); font-size: 15px; }
+  tr:last-child td { border-bottom: 0; }
+  th { font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); font-weight: 600; }
+  td small { display: block; color: var(--muted); font-size: 13px; }
+  td.get { text-align: right; white-space: nowrap; }
+  td.get a { display: inline-block; margin-left: 8px; padding: 7px 14px; border-radius: 8px; border: 1px solid var(--border); background: var(--raised); color: var(--text); font-size: 14px; font-weight: 600; }
+  td.get a:hover { background: var(--accent); border-color: var(--accent); text-decoration: none; }
+  tr.mine td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
+  @media (max-width: 640px) { th, td { padding: 12px 14px; } td.get { white-space: normal; } td.get a { margin: 3px 0 3px 6px; } }
+  .note { font-size: 14px; color: var(--muted); margin-top: 16px; }
+
+  footer { margin-top: 96px; border-top: 1px solid var(--border); padding: 32px 0 48px; color: var(--muted); font-size: 14px; }
+  footer .wrap { display: flex; flex-wrap: wrap; gap: 12px 28px; justify-content: space-between; }
+</style>
+</head>
+<body>
+
+<header class="nav">
+  <div class="wrap">
+    <a class="brand" href="#top"><img src="logo.svg" alt="">Arc Launcher</a>
+    <nav>
+      <a class="opt" href="#features">Features</a>
+      <a class="opt" href="#screenshots">Screenshots</a>
+      <a class="opt" href="#android">Android</a>
+      <a href="#download">Download</a>
+      <a href="https://github.com/acosonic/arc-launcher">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main id="top">
+  <div class="hero">
+    <div class="wrap">
+      <img class="logo" src="logo.svg" alt="Arc Launcher icon: a rocket lifting off through the letter A">
+      <h1>All your games.<br><em>One small launcher.</em></h1>
+      <p class="lead">A fast, minimal launcher for your PC games, ROMs, emulators and Android games. About 10&nbsp;MB, no Electron, no account.</p>
+      <div class="cta">
+        <a class="btn primary" id="main-download" href="https://github.com/acosonic/arc-launcher/releases/latest">⬇ Download</a>
+        <a class="btn" href="https://github.com/acosonic/arc-launcher">View on GitHub</a>
+      </div>
+      <p class="under"><span id="version">Latest release</span> · Linux · Windows · macOS · Android</p>
+      <div class="window"><img src="screenshot-library.png" width="1933" height="1045" alt="The library: a grid of game covers with a sidebar for search, favorites and genres"></div>
+
+      <div class="stats">
+        <div><b>~10 MB</b><span>download on desktop</span></div>
+        <div><b>4</b><span>systems, one library format</span></div>
+        <div><b>0</b><span>accounts or servers</span></div>
+        <div><b>Tauri + Rust</b><span>the system's own WebView</span></div>
+      </div>
+    </div>
+  </div>
+
+  <section id="features">
+    <div class="wrap">
+      <h2>What it does</h2>
+      <p class="sub">Point it at a folder, pick what to keep, and play. Nothing is imported until you confirm.</p>
+      <div class="grid">
+        <div class="card"><div class="ic">🔎</div><h3>Scans for games</h3><p>Finds executables, ROMs, disc images and emulators in a folder or on the whole system.</p></div>
+        <div class="card"><div class="ic">🕹️</div><h3>Knows the system</h3><p>ROMs are tagged SNES, N64, PlayStation, GameCube, Switch… and Play starts them in your emulator.</p></div>
+        <div class="card"><div class="ic">🖼️</div><h3>Covers and details</h3><p>Cover art, screenshots, description, genres and score from RAWG, with TheGamesDB for retro titles.</p></div>
+        <div class="card"><div class="ic">⭐</div><h3>Favorites, folders, tags</h3><p>Star what you play, sort games into folders and add your own tags. Filter by any of them.</p></div>
+        <div class="card"><div class="ic">🎮</div><h3>Controller friendly</h3><p>Browse with a gamepad or the arrow keys: move, open, go back, favorite and play.</p></div>
+        <div class="card"><div class="ic">🔍</div><h3>Search</h3><p>By name, genre, tag, folder, system or year, several words at once: <code>rpg snes</code>.</p></div>
+        <div class="card"><div class="ic">🖌️</div><h3>Themes</h3><p>Drop in a CSS file to recolour the app, or templates to rebuild whole views.</p></div>
+        <div class="card"><div class="ic">🔐</div><h3>Local first</h3><p>Your library and API keys stay on your device. Keys are only sent to their own services.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="screenshots">
+    <div class="wrap">
+      <h2>A closer look</h2>
+      <p class="sub">A page for every game, and a scan that shows what it found before adding anything.</p>
+      <div class="split">
+        <figure><div class="window flat"><img loading="lazy" src="screenshot-game.png" width="1920" height="1230" alt="A game page with cover, description, screenshots and a Play button"></div><figcaption>Game page</figcaption></figure>
+        <figure><div class="window flat"><img loading="lazy" src="screenshot-scan.png" width="1280" height="820" alt="Scan results listing games, ROMs and emulators found in a folder"></div><figcaption>Scan results</figcaption></figure>
+      </div>
+    </div>
+  </section>
+
+  <section id="themes">
+    <div class="wrap">
+      <h2>Make it yours</h2>
+      <p class="sub">A theme is one CSS file, or a folder of templates. Five examples are included, from a light paper look to a 2005 web portal.</p>
+      <div class="three">
+        <figure><div class="window flat"><img loading="lazy" src="screenshot-theme-synthwave.png" width="1280" height="820" alt="Synthwave theme"></div><figcaption>Synthwave</figcaption></figure>
+        <figure><div class="window flat"><img loading="lazy" src="screenshot-theme-paper.png" width="1280" height="820" alt="Paper theme, light"></div><figcaption>Paper</figcaption></figure>
+        <figure><div class="window flat"><img loading="lazy" src="screenshot-theme-portal.png" width="1280" height="820" alt="Portal 2005 theme, built with templates"></div><figcaption>Portal 2005 (templates)</figcaption></figure>
+      </div>
+    </div>
+  </section>
+
+  <section id="android">
+    <div class="wrap android">
+      <div>
+        <h2>On your phone too</h2>
+        <p class="sub">The same launcher on Android phones and tablets, new in version 1.5.</p>
+        <ul>
+          <li><b>Finds installed games</b> and starts them with one tap.</li>
+          <li><b>Pictures from Google Play</b>: cover, screenshots, trailer, description and genre.</li>
+          <li><b>Scans storage for ROMs</b> and lists them by system. Starting them in an emulator is not there yet.</li>
+          <li><b>No Play Store needed</b>: download the <code>.apk</code> and open it.</li>
+        </ul>
+        <a class="btn" data-asset="apk" href="https://github.com/acosonic/arc-launcher/releases/latest">⬇ Download the .apk</a>
+        <p class="note">Android 7 or later, 64-bit ARM. <a href="https://github.com/acosonic/arc-launcher/blob/master/docs/ANDROID.md">Install notes</a></p>
+      </div>
+      <div class="phones">
+        <div class="phone"><img loading="lazy" src="android-library.png" width="720" height="1410" alt="Library on a phone: game covers in two columns"></div>
+        <div class="phone"><img loading="lazy" src="android-game.png" width="720" height="1410" alt="Game page on a phone with Play button and screenshots"></div>
+        <div class="phone"><img loading="lazy" src="android-scan.png" width="720" height="1410" alt="Scan on a phone listing installed games"></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="download">
+    <div class="wrap">
+      <h2>Download</h2>
+      <p class="sub">Free. Pick your system; the links go to the newest release on GitHub.</p>
+      <table>
+        <thead><tr><th>System</th><th></th></tr></thead>
+        <tbody>
+          <tr data-os="windows"><td>Windows 10 / 11 <small>64-bit</small></td><td class="get"><a data-asset="setup.exe" href="https://github.com/acosonic/arc-launcher/releases/latest">Installer (.exe)</a><a data-asset=".msi" href="https://github.com/acosonic/arc-launcher/releases/latest">.msi</a></td></tr>
+          <tr data-os="mac"><td>macOS <small>Apple Silicon and Intel</small></td><td class="get"><a data-asset=".dmg" href="https://github.com/acosonic/arc-launcher/releases/latest">.dmg</a></td></tr>
+          <tr data-os="linux"><td>Linux <small>Debian / Ubuntu, Fedora / openSUSE, Arch, or any distribution</small></td><td class="get"><a data-asset=".deb" href="https://github.com/acosonic/arc-launcher/releases/latest">.deb</a><a data-asset=".rpm" href="https://github.com/acosonic/arc-launcher/releases/latest">.rpm</a><a data-asset=".tar.gz" href="https://github.com/acosonic/arc-launcher/releases/latest">Arch</a><a data-asset=".AppImage" href="https://github.com/acosonic/arc-launcher/releases/latest">AppImage</a></td></tr>
+          <tr data-os="android"><td>Android 7+ <small>64-bit ARM</small></td><td class="get"><a data-asset=".apk" href="https://github.com/acosonic/arc-launcher/releases/latest">.apk</a></td></tr>
+        </tbody>
+      </table>
+      <p class="note">The Windows and macOS packages are not code-signed. Windows SmartScreen warns on the first run (More info → Run anyway); on macOS, right-click the app and choose Open the first time.</p>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>Arc Launcher · built with Tauri, Svelte and Rust, with the help of AI</span>
+    <span><a href="https://github.com/acosonic/arc-launcher">Source</a> · <a href="https://github.com/acosonic/arc-launcher/issues">Report a problem</a> · <a href="https://github.com/acosonic/arc-launcher/releases">All releases</a></span>
+  </div>
+</footer>
+
+<script>
+  // Direct download links for the newest release; without this (or if the
+  // request fails) every button leads to the release page.
+  (function () {
+    var ua = navigator.userAgent;
+    var os = /Android/i.test(ua) ? 'android' : /Windows/i.test(ua) ? 'windows' : /Mac/i.test(ua) && !/iPhone|iPad/i.test(ua) ? 'mac' : /Linux|X11/i.test(ua) ? 'linux' : null;
+    var row = os && document.querySelector('tr[data-os="' + os + '"]');
+    if (row) row.classList.add('mine');
+    var names = { windows: 'Windows', mac: 'macOS', linux: 'Linux', android: 'Android' };
+    var first = { windows: 'setup.exe', mac: '.dmg', android: '.apk' };
+    var main = document.getElementById('main-download');
+    if (os === 'linux') { main.textContent = '⬇ Download for Linux'; main.href = '#download'; }
+
+    fetch('https://api.github.com/repos/acosonic/arc-launcher/releases/latest')
+      .then(function (r) { return r.ok ? r.json() : Promise.reject(); })
+      .then(function (rel) {
+        var find = function (end) {
+          for (var i = 0; i < rel.assets.length; i++) if (rel.assets[i].name.slice(-end.length) === end) return rel.assets[i].browser_download_url;
+        };
+        document.querySelectorAll('a[data-asset]').forEach(function (a) {
+          var url = find(a.dataset.asset === 'apk' ? '.apk' : a.dataset.asset);
+          if (url) a.href = url;
+        });
+        document.getElementById('version').textContent = 'Version ' + String(rel.tag_name).replace(/^v/, '');
+        if (first[os] && find(first[os])) { main.href = find(first[os]); main.textContent = '⬇ Download for ' + names[os]; }
+      })
+      .catch(function () {});
+  })();
+</script>
+</body>
+</html>
