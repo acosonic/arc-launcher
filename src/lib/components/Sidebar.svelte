@@ -56,9 +56,10 @@
 
 <TemplateView name="sidebar.tpl" {data} {slots} on:action={e => onAction(e.detail)}>
 <aside data-ui="sidebar" class="w-52 flex flex-col bg-surface border-r border-border h-screen py-4 gap-1 shrink-0">
-  <div class="px-4 pb-3 flex items-center gap-2 select-none" data-tauri-drag-region>
-    <img data-ui="logo" src={logo} alt="" class="w-7 h-7" draggable="false" />
-    <span class="font-semibold text-sm tracking-wide">Arc</span>
+  <div class="px-4 pb-3 flex items-center gap-2.5 select-none" data-tauri-drag-region>
+    <!-- Large enough for the flame of the logo to be seen burning. -->
+    <img data-ui="logo" src={logo} alt="" class="w-11 h-11 shrink-0" draggable="false" />
+    <span class="font-semibold text-base tracking-wide">Arc</span>
   </div>
 
   {#if hasBack}
