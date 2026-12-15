@@ -484,22 +484,134 @@
       }
     }
 
-    function planet(x, y, r, light, dark, ring) {
-      var g = ctx.createRadialGradient(x - r * .4, y - r * .45, r * .1, x, y, r);
-      g.addColorStop(0, light); g.addColorStop(1, dark);
-      if (ring) {
-        ctx.save(); ctx.translate(x, y); ctx.rotate(-.42); ctx.scale(1, .3);
-        ctx.strokeStyle = 'rgba(210,190,255,.42)'; ctx.lineWidth = r * .22;
-        ctx.beginPath(); ctx.arc(0, 0, r * 1.75, 0, Math.PI); ctx.stroke();   // behind
+    var tau = Math.PI * 2;
+    function disk(x, y, radius, fill) {
+      ctx.beginPath(); ctx.arc(x, y, radius, 0, tau);
+      ctx.fillStyle = fill; ctx.fill();
+    }
+
+    // The ring is in the equatorial plane. Draw the far half before the
+    // opaque globe and the near half afterwards, with gaps between bands.
+    function rings(front) {
+      ctx.save();
+      ctx.scale(1, .27);
+      ctx.lineCap = 'butt';
+      ctx.globalAlpha = front ? 1 : .72;
+      var dust = ctx.createLinearGradient(-1.9, 0, 1.9, 0);
+      dust.addColorStop(0, '#ffc3a5'); dust.addColorStop(.27, '#fff4db');
+      dust.addColorStop(.62, '#e5c8ff'); dust.addColorStop(1, '#9387ff');
+      function band(radius, width, color) {
+        ctx.strokeStyle = color; ctx.lineWidth = width;
+        ctx.beginPath(); ctx.arc(0, 0, radius, front ? 0 : Math.PI, front ? Math.PI : tau); ctx.stroke();
+      }
+      band(1.38, .19, '#bb9fea88');
+      band(1.59, .21, dust);
+      band(1.76, .055, dust);
+      band(1.86, .025, '#ffe1bfbe');
+      ctx.restore();
+    }
+
+    // Latitude bands bow towards the viewer. Move the eddies along them
+    // while the light stays on the same side of the globe.
+    function clouds() {
+      function belt(y, depth, color) {
+        var wave = .055 * Math.sin(t * .72 + y * 7);
+        ctx.beginPath(); ctx.moveTo(-1, y);
+        ctx.bezierCurveTo(-.52, y + .3 + wave, .26, y + .24 - wave, 1, y);
+        ctx.bezierCurveTo(.6, y + .24 + depth, -.43, y + .3 + depth, -1, y + depth * .35);
+        ctx.fillStyle = color; ctx.fill();
+      }
+      belt(-.94, .23, '#9aeaff');
+      belt(-.72, .055, '#ffecf7');
+      belt(-.62, .22, '#8a68ee');
+      belt(-.46, .07, '#c4a1ff');
+      belt(-.28, .15, '#f8a7cf');
+      belt(-.16, .045, '#ffe1ac');
+      belt(-.04, .27, '#7951d2');
+      belt(.22, .11, '#8e85ff');
+      belt(.39, .18, '#e988c5');
+      belt(.54, .045, '#fff0d2');
+      belt(.68, .2, '#8061d7');
+
+      // A pair of storms on opposite sides rotates through the pink band.
+      var phase = (t * .37 + 1.23) % Math.PI - Math.PI / 2;
+      var x = Math.sin(phase);
+      ctx.save();
+      ctx.translate(x, .01 - .24 * x * x);
+      ctx.rotate(-.44 * x);
+      ctx.scale(.24 * Math.cos(phase), .076);
+      disk(0, 0, 1, '#ffdbba');
+      disk(.04, -.05, .72, '#eb72ac');
+      disk(-.18, .1, .38, '#ffb8ae');
+      ctx.restore();
+    }
+
+    // Project surface details from longitude, hiding the far hemisphere
+    // and narrowing each crater as it approaches the limb.
+    function craters() {
+      function crater(lon, y, radius) {
+        var angle = lon + t * .38;
+        var facing = Math.cos(angle);
+        if (facing <= 0) return;
+        ctx.save();
+        ctx.translate(Math.sin(angle) * Math.sqrt(1 - y * y), y);
+        ctx.scale(facing, 1);
+        disk(0, .035, radius, '#ffce89');
+        disk(0, 0, radius, '#bc4734');
+        disk(.02, .03, radius * .77, '#e66339');
         ctx.restore();
       }
-      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.fill();
-      if (ring) {
-        ctx.save(); ctx.translate(x, y); ctx.rotate(-.42); ctx.scale(1, .3);
-        ctx.strokeStyle = 'rgba(210,190,255,.55)'; ctx.lineWidth = r * .22;
-        ctx.beginPath(); ctx.arc(0, 0, r * 1.75, Math.PI, 6.2832); ctx.stroke(); // in front
-        ctx.restore();
+      for (var i = 0; i < 3; i++) {
+        var a = i * tau / 3;
+        crater(a - .55, -.25, .20); crater(a - .12, -.51, .08);
+        crater(a + .3, .26, .14); crater(a - .35, .6, .09);
       }
+    }
+
+    function moon(front) {
+      // Project a circular orbit into the plane of the rings.
+      var phase = t * .62 + 2.85;
+      var depth = Math.sin(phase);
+      if (front !== (depth > 0)) return;
+      var x = 2.1 * Math.cos(phase), y = .57 * depth;
+      var light = ctx.createRadialGradient(x - .025, y - .035, 0, x, y, .085);
+      light.addColorStop(0, '#fff6e4');
+      light.addColorStop(.55, '#ddd4ff');
+      light.addColorStop(1, '#6551ae');
+      disk(x, y, .085, light);
+    }
+
+    function planet(x, y, r, giant) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(r, r);
+      ctx.rotate(giant ? -.39 + .065 * Math.sin(t * .32) : .28);
+      var glow = ctx.createRadialGradient(0, 0, .93, 0, 0, 1.65);
+      glow.addColorStop(0, giant ? '#8166ff66' : '#ff742c55');
+      glow.addColorStop(1, 'transparent');
+      disk(0, 0, 1.65, glow);
+      if (giant) { rings(false); moon(false); }
+
+      ctx.save();
+      disk(0, 0, 1, giant ? '#aa94ff' : '#ff904b');
+      ctx.clip();
+      if (giant) clouds(); else craters();
+      var shade = ctx.createRadialGradient(-.46, -.62, .02, -.44, -.44, 1.51);
+      shade.addColorStop(0, giant ? '#edfaffbb' : '#ffe8a4e6');
+      shade.addColorStop(.42, 'transparent');
+      shade.addColorStop(.68, giant ? '#28166177' : '#9e252980');
+      shade.addColorStop(.86, giant ? '#160e48f2' : '#541b3eee');
+      shade.addColorStop(1, giant ? '#362284' : '#983155');
+      ctx.fillStyle = shade; ctx.fillRect(-1, -1, 2, 2);
+      var rim = ctx.createRadialGradient(0, 0, .87, 0, 0, 1);
+      rim.addColorStop(0, 'transparent');
+      rim.addColorStop(.82, giant ? '#a9caff44' : '#ffc78544');
+      rim.addColorStop(1, giant ? '#defaffba' : '#ffdc97bf');
+      ctx.fillStyle = rim; ctx.fillRect(-1, -1, 2, 2);
+      ctx.restore();
+
+      if (giant) { rings(true); moon(true); }
+      ctx.restore();
     }
 
     function draw() {
@@ -520,14 +632,14 @@
       }
       ctx.globalAlpha = 1;
 
-      // Planets: a ringed one on the right, a small warm one on the left.
-      if (w > 620) {
-        var bob = Math.sin(t * .25) * 8;
-        ctx.globalAlpha = .85;
-        planet(w * .86 + Math.sin(t * .11) * 10, 150 + bob, Math.min(54, w * .045), '#b9a8ff', '#2a1b6e', true);
-        planet(w * .1 + Math.cos(t * .14) * 8, 300 - bob, Math.min(22, w * .02), '#ffb38a', '#7a2a1c', false);
-        ctx.globalAlpha = 1;
-      }
+      // Keep each orbit clear of the central logo and headline on phones.
+      var radius = Math.min(68, w * .055);
+      var orbit = t * .38;
+      planet(w * .84 + radius * .48 * Math.sin(orbit),
+        Math.min(145, 62 + w * .07) + radius * .45 * Math.cos(orbit), radius, true);
+      planet(w * .103 + Math.min(46, w * .03) * Math.sin(t * .51 + .4),
+        Math.min(267, w * .25 + 15) + Math.min(52, w * .065) * Math.cos(t * .51 + .4),
+        Math.min(30, w * .034), false);
 
       // Meteors: a bright head with a tail that fades behind it.
       for (var m = meteors.length - 1; m >= 0; m--) {
