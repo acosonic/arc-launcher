@@ -128,6 +128,7 @@
       },
       play: id => { const game = gameFor(id); if (game) launch(game) },
       section: cycleSection,
+      exit: () => exit(0),
     })
     const stopBack = onBack(() => {
       if (drawer) { drawer = false; return true }

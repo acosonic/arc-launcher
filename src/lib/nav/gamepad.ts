@@ -10,6 +10,7 @@ export type PadCommand =
   | { type: 'favorite' }      // X
   | { type: 'search' }        // Y
   | { type: 'play' }          // Start
+  | { type: 'exit' }          // Select / View / Share
   | { type: 'section'; step: 1 | -1 }   // RB / LB
   | { type: 'scroll'; amount: number }  // right stick, pixels
 
@@ -23,6 +24,7 @@ const BUTTONS: Record<number, PadCommand> = {
   3: { type: 'search' },
   4: { type: 'section', step: -1 },
   5: { type: 'section', step: 1 },
+  8: { type: 'exit' },   // Select / View / Share / −
   9: { type: 'play' },
 }
 const DPAD: Record<number, Direction> = { 12: 'up', 13: 'down', 14: 'left', 15: 'right' }

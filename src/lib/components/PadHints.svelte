@@ -10,6 +10,7 @@
     hint('Y', 'Search'),
     ...(canPlay ? [hint('Start', 'Play')] : []),
     ...(inGame ? [] : [hint('LB / RB', 'Section')]),
+    hint('Select', 'Quit'),
   ]
 </script>
 
