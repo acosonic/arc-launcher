@@ -4,6 +4,9 @@
   import { api } from '../tauri'
   import type { ApiKeys, Theme } from '../types'
   import { loadTheme } from '../theme'
+  import { openUrl } from '@tauri-apps/plugin-opener'
+
+  const openLink = (url: string) => openUrl(url).catch(() => {})
 
   let keys: ApiKeys = { openai: '', rawg: '', thegamesdb: '', youtube: '' }
   let status: 'idle' | 'saving' | 'saved' = 'idle'
@@ -68,28 +71,44 @@
 
     <div class="flex flex-col gap-6">
       <div class="flex flex-col gap-1.5">
-        <label for="key-openai" class="text-sm font-medium">OpenAI API Key</label>
+        <label for="key-openai" class="text-sm font-medium flex items-center gap-2">
+          OpenAI API Key
+          <button type="button" on:click={() => openLink('https://platform.openai.com/api-keys')}
+            class="text-xs text-accent hover:text-bright font-normal transition-colors">Get key →</button>
+        </label>
         <input id="key-openai" on:input={onInput} on:blur={flush} type="password" bind:value={keys.openai} placeholder="sk-…"
           class="bg-bg border border-border rounded-lg px-4 py-2.5 text-sm placeholder-muted outline-none focus:border-accent transition-colors font-mono" />
         <p class="text-xs text-muted">GPT-4o — identifies game name from exe filename</p>
       </div>
 
       <div class="flex flex-col gap-1.5">
-        <label for="key-rawg" class="text-sm font-medium">RAWG API Key</label>
+        <label for="key-rawg" class="text-sm font-medium flex items-center gap-2">
+          RAWG API Key
+          <button type="button" on:click={() => openLink('https://rawg.io/apidocs')}
+            class="text-xs text-accent hover:text-bright font-normal transition-colors">Get key →</button>
+        </label>
         <input id="key-rawg" on:input={onInput} on:blur={flush} type="password" bind:value={keys.rawg} placeholder="Your RAWG key"
           class="bg-bg border border-border rounded-lg px-4 py-2.5 text-sm placeholder-muted outline-none focus:border-accent transition-colors font-mono" />
         <p class="text-xs text-muted">Free at rawg.io — cover art, screenshots, description, metacritic</p>
       </div>
 
       <div class="flex flex-col gap-1.5">
-        <label for="key-tgdb" class="text-sm font-medium">TheGamesDB API Key <span class="text-muted font-normal">(fallback)</span></label>
+        <label for="key-tgdb" class="text-sm font-medium flex items-center gap-2">
+          TheGamesDB API Key <span class="text-muted font-normal">(fallback)</span>
+          <button type="button" on:click={() => openLink('https://forums.thegamesdb.net/viewforum.php?f=10')}
+            class="text-xs text-accent hover:text-bright font-normal transition-colors">Get key →</button>
+        </label>
         <input id="key-tgdb" on:input={onInput} on:blur={flush} type="password" bind:value={keys.thegamesdb} placeholder="Your TheGamesDB key"
           class="bg-bg border border-border rounded-lg px-4 py-2.5 text-sm placeholder-muted outline-none focus:border-accent transition-colors font-mono" />
         <p class="text-xs text-muted">Free at thegamesdb.net — used when RAWG has no key or no match; strong for retro / emulated platforms</p>
       </div>
 
       <div class="flex flex-col gap-1.5">
-        <label for="key-youtube" class="text-sm font-medium">YouTube Data API Key <span class="text-muted font-normal">(optional)</span></label>
+        <label for="key-youtube" class="text-sm font-medium flex items-center gap-2">
+          YouTube Data API Key <span class="text-muted font-normal">(optional)</span>
+          <button type="button" on:click={() => openLink('https://console.cloud.google.com/apis/library/youtube.googleapis.com')}
+            class="text-xs text-accent hover:text-bright font-normal transition-colors">Get key →</button>
+        </label>
         <input id="key-youtube" on:input={onInput} on:blur={flush} type="password" bind:value={keys.youtube} placeholder="AIza…"
           class="bg-bg border border-border rounded-lg px-4 py-2.5 text-sm placeholder-muted outline-none focus:border-accent transition-colors font-mono" />
         <p class="text-xs text-muted">Free at console.cloud.google.com — enables embedded trailers</p>
