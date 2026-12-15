@@ -45,6 +45,8 @@
                 radial-gradient(ellipse at 72% 55%, rgba(255,122,69,.10), transparent 55%);
   }
   .hero > * { position: relative; }
+  /* The sky behind the hero: stars, two planets and meteors, drawn on a canvas. */
+  .hero > canvas.sky { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
   .hero .logo { display: block; width: 120px; height: 120px; overflow: visible; margin: 0 auto 20px; filter: drop-shadow(0 12px 30px rgba(108,99,255,.45)); animation: hover 5s ease-in-out infinite; }
   /* The engine: three layers of flame, each stretching from the nozzle at
      its own pace, so the shape never repeats in an obvious loop. */
@@ -103,7 +105,30 @@
   .phones { display: flex; justify-content: center; gap: 18px; }
   .phone { flex: 1 1 0; max-width: 230px; background: #000; border: 2px solid #33334a; border-radius: 26px; padding: 9px; box-shadow: 0 24px 60px rgba(0,0,0,.55); }
   .phone img { border-radius: 17px; width: 100%; }
-  .phone:nth-child(2) { transform: translateY(26px); }
+  /* Each phone drifts on its own path and at its own pace, so the three
+     never move together. --drop is how far a phone hangs below the others. */
+  .phone { --drop: 0px; animation: drift-a 9s ease-in-out infinite; will-change: transform; }
+  .phone:nth-child(2) { --drop: 26px; animation: drift-b 11s ease-in-out -3s infinite; }
+  .phone:nth-child(3) { animation: drift-c 13s ease-in-out -7s infinite; }
+  @keyframes drift-a {
+    0%, 100% { transform: translate(0, var(--drop)) rotate(0deg); }
+    25% { transform: translate(-7px, calc(var(--drop) - 12px)) rotate(-1.2deg); }
+    50% { transform: translate(5px, calc(var(--drop) - 4px)) rotate(.6deg); }
+    75% { transform: translate(-3px, calc(var(--drop) + 9px)) rotate(-.4deg); }
+  }
+  @keyframes drift-b {
+    0%, 100% { transform: translate(0, var(--drop)) rotate(0deg); }
+    30% { transform: translate(8px, calc(var(--drop) + 10px)) rotate(1deg); }
+    60% { transform: translate(-6px, calc(var(--drop) - 11px)) rotate(-.8deg); }
+    85% { transform: translate(4px, calc(var(--drop) - 3px)) rotate(.3deg); }
+  }
+  @keyframes drift-c {
+    0%, 100% { transform: translate(0, var(--drop)) rotate(0deg); }
+    20% { transform: translate(6px, calc(var(--drop) - 9px)) rotate(.9deg); }
+    55% { transform: translate(-8px, calc(var(--drop) + 8px)) rotate(-1.1deg); }
+    80% { transform: translate(3px, calc(var(--drop) + 13px)) rotate(.4deg); }
+  }
+  @media (prefers-reduced-motion: reduce) { .phone { animation: none; transform: translateY(var(--drop)); } }
   @media (max-width: 860px) { .android { grid-template-columns: 1fr; } .phones { gap: 10px; } .phone { border-radius: 18px; padding: 5px; } .phone img { border-radius: 13px; } }
 
   table { width: 100%; border-collapse: collapse; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; overflow: hidden; }
@@ -139,6 +164,7 @@
 
 <main id="top">
   <div class="hero">
+    <canvas class="sky" aria-hidden="true"></canvas>
     <div class="wrap">
       <svg class="logo" viewBox="0 0 512 512" role="img" aria-label="Arc Launcher icon: a rocket lifting off through the letter A">
         <defs>
@@ -316,6 +342,123 @@
 </footer>
 
 <script>
+  // The sky behind the hero. The rocket flies up, so the stars fall past
+  // it: far ones slowly, near ones faster. Two planets drift by and now and
+  // then a meteor crosses. Nothing is drawn while the hero is off screen or
+  // the tab is hidden, and with "reduce motion" one still frame is drawn.
+  (function () {
+    var canvas = document.querySelector('canvas.sky');
+    var ctx = canvas && canvas.getContext && canvas.getContext('2d');
+    if (!ctx) return;
+    var still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var w = 0, h = 0, stars = [], meteors = [], nextMeteor = 1.5, last = 0, t = 0, visible = true, frame = 0;
+
+    // A repeatable sequence, so the sky looks the same on every visit.
+    var seed = 20261215;
+    function rnd() { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; }
+
+    function size() {
+      var dpr = Math.min(window.devicePixelRatio || 1, 2);
+      w = canvas.clientWidth; h = canvas.clientHeight;
+      canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      var count = Math.min(420, Math.round(w * h / 3000));
+      stars = [];
+      for (var i = 0; i < count; i++) {
+        var layer = rnd() < .6 ? 0 : rnd() < .7 ? 1 : 2;
+        stars.push({ x: rnd(), y: rnd(), layer: layer, phase: rnd() * 6.28, tint: rnd() });
+      }
+    }
+
+    function planet(x, y, r, light, dark, ring) {
+      var g = ctx.createRadialGradient(x - r * .4, y - r * .45, r * .1, x, y, r);
+      g.addColorStop(0, light); g.addColorStop(1, dark);
+      if (ring) {
+        ctx.save(); ctx.translate(x, y); ctx.rotate(-.42); ctx.scale(1, .3);
+        ctx.strokeStyle = 'rgba(210,190,255,.42)'; ctx.lineWidth = r * .22;
+        ctx.beginPath(); ctx.arc(0, 0, r * 1.75, 0, Math.PI); ctx.stroke();   // behind
+        ctx.restore();
+      }
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.fill();
+      if (ring) {
+        ctx.save(); ctx.translate(x, y); ctx.rotate(-.42); ctx.scale(1, .3);
+        ctx.strokeStyle = 'rgba(210,190,255,.55)'; ctx.lineWidth = r * .22;
+        ctx.beginPath(); ctx.arc(0, 0, r * 1.75, Math.PI, 6.2832); ctx.stroke(); // in front
+        ctx.restore();
+      }
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, w, h);
+      var top = Math.min(h, 760);          // the sky fades out over the screenshot below
+
+      for (var i = 0; i < stars.length; i++) {
+        var s = stars[i];
+        var speed = [6, 14, 30][s.layer];
+        var y = ((s.y * h + t * speed) % h + h) % h;
+        var fade = 1 - Math.max(0, (y - top * .55) / (top * .6));
+        if (fade <= 0) continue;
+        var twinkle = .55 + .45 * Math.sin(t * (1.2 + s.layer) + s.phase);
+        ctx.globalAlpha = fade * twinkle * [.65, .85, 1][s.layer];
+        ctx.fillStyle = s.tint < .15 ? '#ffd9b8' : s.tint < .35 ? '#b9a8ff' : '#ffffff';
+        var d = [1.2, 1.8, 2.6][s.layer];
+        ctx.fillRect(s.x * w, y, d, d);
+      }
+      ctx.globalAlpha = 1;
+
+      // Planets: a ringed one on the right, a small warm one on the left.
+      if (w > 620) {
+        var bob = Math.sin(t * .25) * 8;
+        ctx.globalAlpha = .85;
+        planet(w * .86 + Math.sin(t * .11) * 10, 150 + bob, Math.min(54, w * .045), '#b9a8ff', '#2a1b6e', true);
+        planet(w * .1 + Math.cos(t * .14) * 8, 300 - bob, Math.min(22, w * .02), '#ffb38a', '#7a2a1c', false);
+        ctx.globalAlpha = 1;
+      }
+
+      // Meteors: a bright head with a tail that fades behind it.
+      for (var m = meteors.length - 1; m >= 0; m--) {
+        var me = meteors[m];
+        var x = me.x + me.vx * me.age, yy = me.y + me.vy * me.age;
+        var life = 1 - me.age / me.life;
+        if (life <= 0 || yy > top) { meteors.splice(m, 1); continue; }
+        var tx = x - me.vx * .16, ty = yy - me.vy * .16;
+        var g = ctx.createLinearGradient(x, yy, tx, ty);
+        g.addColorStop(0, 'rgba(255,255,255,' + (.95 * life) + ')');
+        g.addColorStop(.3, 'rgba(255,170,110,' + (.5 * life) + ')');
+        g.addColorStop(1, 'rgba(255,122,69,0)');
+        ctx.strokeStyle = g; ctx.lineWidth = me.size; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(x, yy); ctx.lineTo(tx, ty); ctx.stroke();
+      }
+    }
+
+    function tick(ms) {
+      var dt = Math.max(0, Math.min(.05, (ms - last) / 1000 || 0)); last = ms; t += dt;
+      nextMeteor -= dt;
+      if (nextMeteor <= 0) {
+        // Mostly one at a time; sometimes a short shower.
+        var n = Math.random() < .18 ? 3 + Math.floor(Math.random() * 3) : 1;
+        for (var i = 0; i < n; i++) {
+          var speed = 420 + Math.random() * 380;
+          meteors.push({ x: w * (.15 + Math.random() * .95), y: -20 - Math.random() * 120 - i * 40, vx: -speed * .62, vy: speed * .78,
+            age: -i * .12, life: .9 + Math.random() * .7, size: 1.2 + Math.random() * 1.4 });
+        }
+        nextMeteor = 1.2 + Math.random() * 3.2;
+      }
+      for (var k = 0; k < meteors.length; k++) meteors[k].age += dt;
+      draw();
+      frame = visible && !document.hidden ? requestAnimationFrame(tick) : 0;
+    }
+    function wake() { if (!still && !frame && visible && !document.hidden) { last = performance.now(); frame = requestAnimationFrame(tick); } }
+
+    size(); draw();
+    window.addEventListener('resize', function () { size(); draw(); });
+    document.addEventListener('visibilitychange', wake);
+    if ('IntersectionObserver' in window) {
+      new IntersectionObserver(function (e) { visible = e[0].isIntersecting; wake(); }).observe(canvas);
+    }
+    wake();
+  })();
+
   // Direct download links for the newest release; without this (or if the
   // request fails) every button leads to the release page.
   (function () {
