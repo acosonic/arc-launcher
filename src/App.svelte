@@ -64,6 +64,8 @@
         if (result.success) {
           addStatus = `${count}Added: ${result.game?.name}`
           await loadGames()
+        } else if (result.error === 'already in library') {
+          queued--  // don't count skipped files in the total
         } else {
           failed++
           addStatus = `Error: ${result.error}`

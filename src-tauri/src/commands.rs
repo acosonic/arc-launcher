@@ -94,6 +94,13 @@ pub async fn get_games(app: AppHandle) -> Vec<Game> {
 
 #[tauri::command]
 pub async fn add_game(app: AppHandle, path: String) -> GameResult {
+    let lower = path.to_lowercase();
+    let dup = store::get_games(&app)
+        .into_iter()
+        .any(|g| g.executable_path.to_lowercase() == lower);
+    if dup {
+        return GameResult { success: false, game: None, error: Some("already in library".into()) };
+    }
     let keys = store::get_api_keys(&app);
     let game = build_game(path, &keys).await;
     store::save_game(&app, game.clone());
