@@ -54,6 +54,14 @@ if (typeof window !== 'undefined' && window.visualViewport) {
   vv.addEventListener('scroll', () => window.scrollTo(0, 0))
 }
 
+/**
+ * False on touch screens. There a tap also counts as "the pointer came in",
+ * so controls that appear on hover would appear under the finger and take
+ * the tap meant for what was there before.
+ */
+export const canHover = typeof window === 'undefined' || typeof window.matchMedia !== 'function'
+  || window.matchMedia('(hover: hover)').matches
+
 /** True while the window is at least as wide as a tablet in landscape. */
 export const wide = writable(true)
 

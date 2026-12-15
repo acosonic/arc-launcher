@@ -1,9 +1,9 @@
 # Arc Launcher on Android
 
-Status: **first build, not yet a full launcher.** It keeps your library,
-finds games and ROMs on the device and fetches cover art and descriptions.
-It does **not start games yet**: that needs work for each emulator
-separately and comes later.
+Status: **first build.** It keeps your library, finds and starts the games
+installed on the device, finds ROMs in its storage and fetches cover art
+and descriptions. It does **not start ROMs yet**: that needs work for each
+emulator separately and comes later.
 
 ## Install
 
@@ -16,9 +16,22 @@ separately and comes later.
 The app is not on Google Play. It needs a 64-bit ARM device (almost every
 Android device made since 2017) with Android 7 or later.
 
-## Finding games
+## Installed games
 
-Open the menu, choose **Scan**, and the first time tap **Allow access**.
+Open the menu, choose **Scan** and tap **Find installed games**. The apps
+their developers marked as games are ticked; **Show all apps** lists the
+rest, for games that are not marked. **Add** puts them in the library with
+the name and icon they have on the device, and **Play** starts them.
+**Refresh** on a game's page looks up cover art and a description by name;
+for mobile games that often finds nothing, or the wrong game, which is why
+it is not done on its own.
+
+The app sees only which apps have a home-screen icon, nothing about what
+they contain.
+
+## Game files and ROMs
+
+In **Scan**, the first time tap **Allow access**.
 Android opens a settings screen: switch on **All files access** for Arc
 Launcher and go back. If no screen opens, the switch is in
 *Settings → Apps → Special app access → All files access*.
@@ -29,7 +42,8 @@ folder and file names to recognise games; it sends game *names* to the
 metadata service you set up in Settings to get cover art, and nothing else.
 
 Then either choose a folder with **Browse…** or tap **Scan all storage**
-(internal storage and memory cards).
+(internal storage and memory cards). ROMs found this way are listed in the
+library but cannot be started yet.
 
 ## What is different from the desktop app
 
@@ -37,7 +51,8 @@ Then either choose a folder with **Browse…** or tap **Scan all storage**
 |---|---|---|
 | Library, favorites, folders, tags, search | yes | yes |
 | Scan and metadata | yes | yes |
-| Start a game | yes | not yet |
+| Start an installed game | yes | yes |
+| Start a ROM in an emulator | yes | not yet |
 | Built-in themes | yes | yes |
 | Your own themes and templates | yes | not yet (the themes folder is private to the app) |
 | Controller navigation | yes | untested |
@@ -61,7 +76,8 @@ ARC_SIMULATE_MOBILE=denied npx tauri dev -c /tmp/phone.json
 
 **Android code.** The only Kotlin is the plugin in
 `src-tauri/plugins/arc-android`: it reports and requests storage access and
-lists the storage volumes. The Android project itself
+lists the storage volumes, lists installed apps, returns their icons and
+starts them. The Android project itself
 (`src-tauri/gen/android`) is not in the repository; the workflow generates
 it with `tauri android init`.
 
