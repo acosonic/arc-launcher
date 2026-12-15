@@ -265,7 +265,8 @@
         on:delete={e => handleGameDelete(e.detail)}
       />
     {:else if view === 'scan'}
-      <Scan busy={adding} on:add={e => queuePaths(e.detail)} on:added={e => { loadGames(); say(`Added ${e.detail.length} ${e.detail.length === 1 ? 'game' : 'games'}`) }} />
+      <Scan busy={adding} on:add={e => queuePaths(e.detail)} on:added={e => { loadGames(); say(`Added ${e.detail.length} ${e.detail.length === 1 ? 'game' : 'games'}`) }}
+        on:updated={e => { loadGames(); say(`Updated ${e.detail} ${e.detail === 1 ? 'game' : 'games'}`) }} />
     {:else if view === 'settings'}
       <Settings />
     {:else}

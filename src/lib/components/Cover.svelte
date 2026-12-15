@@ -11,7 +11,14 @@
 </script>
 
 {#if game.cover_url && !failed}
-  <img src={game.cover_url} alt={game.name} class="w-full h-full object-cover block" on:error={() => failed = true} />
+  <div class="w-full h-full relative">
+    <img src={game.cover_url} alt={game.name} class="w-full h-full object-cover block" on:error={() => failed = true} />
+    {#if game.icon}
+      <!-- An installed app: its icon stays on the picture, so it is recognised. -->
+      <img data-ui="cover-badge" src={game.icon} alt="" draggable="false"
+        class="absolute left-2 bottom-2 {big ? 'w-12 h-12' : 'w-10 h-10'} rounded-xl shadow-lg ring-1 ring-black/30" />
+    {/if}
+  </div>
 {:else if game.icon}
   <!-- An installed app: its own icon on the placeholder's colours. -->
   <div data-ui="cover-icon" class="w-full h-full flex items-center justify-center select-none" style="background:{coverGradient(game.name)}">

@@ -4,7 +4,15 @@
   import { api } from '../tauri'
   import type { Game, InstalledApp } from '../types'
 
-  const emit = createEventDispatcher<{ added: Game[] }>()
+  const emit = createEventDispatcher<{ added: Game[]; updated: number }>()
+
+  let syncing = false
+  async function sync() {
+    syncing = true
+    error = null
+    try { emit('updated', await api.refreshInstalledApps()) } catch (e) { error = String(e) }
+    syncing = false
+  }
 
   let apps: InstalledApp[] | null = null
   let error: string | null = null
@@ -118,6 +126,15 @@
       </button>
       <button on:click={load} disabled={loading} class="text-xs text-dim hover:text-bright transition-colors">Look again</button>
     </div>
+    {#if apps.some(a => a.in_library)}
+      <div class="flex flex-wrap items-center gap-3 pt-3 border-t border-border">
+        <button data-ui="sync-apps" on:click={sync} disabled={syncing}
+          class="bg-bg hover:bg-border border border-border px-4 py-2 rounded-lg text-sm text-dim hover:text-bright transition-colors disabled:opacity-50 whitespace-nowrap">
+          {syncing ? 'Updating…' : 'Update pictures and details'}
+        </button>
+        <p class="text-xs text-muted flex-1 min-w-[10rem]">Fetches pictures, description and genre from Google Play again for the games already in the library.</p>
+      </div>
+    {/if}
   {/if}
 
   {#if error}

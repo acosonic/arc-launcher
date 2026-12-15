@@ -20,6 +20,7 @@ export const api = {
   requestStorageAccess: () => invoke<StorageAccess>('request_storage_access'),
   listInstalledApps: () => invoke<InstalledApp[]>('list_installed_apps'),
   addInstalledApps: (apps: { package: string; label: string }[]) => invoke<Game[]>('add_installed_apps', { apps }),
+  refreshInstalledApps: () => invoke<number>('refresh_installed_apps'),
   listFolders: (path: string) => invoke<FolderListing>('list_folders', { path }),
   getThemes: () => invoke<ThemeState>('get_themes'),
   setTheme: (id: string | null) => invoke<boolean>('set_theme', { id }),

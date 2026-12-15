@@ -212,6 +212,69 @@ pub struct StoreInfo {
     pub genre: Option<String>,
     /// The app's icon.
     pub image: Option<String>,
+    /// Key art (the wide picture at the top of the page), else the first screenshot.
+    pub cover: Option<String>,
+    pub screenshots: Vec<String>,
+    /// The trailer on YouTube, when the page has one.
+    pub video_id: Option<String>,
+}
+
+const STORE_IMAGES: &str = "https://play-lh.googleusercontent.com/";
+const MAX_SCREENSHOTS: usize = 8;
+
+/// The value of `name="…"` inside one HTML tag.
+fn attr<'a>(tag: &'a str, name: &str) -> Option<&'a str> {
+    let key = format!(" {}=\"", name);
+    let start = tag.find(&key)? + key.len();
+    let end = start + tag[start..].find('"')?;
+    Some(&tag[start..end])
+}
+
+/// A Play image address without its size suffix (`=w526-h296`), so that a
+/// size of our own can be asked for.
+fn image_base(src: &str) -> Option<&str> {
+    if !src.starts_with(STORE_IMAGES) {
+        return None;
+    }
+    Some(src.rsplit_once('=').map(|(base, _)| base).unwrap_or(src))
+}
+
+/// Pictures and trailer from the visible part of a Play page. Unlike the
+/// schema.org block this is not a published format: screenshots are found
+/// by their accessibility label ("Screenshot 1 of 8") and the `image`
+/// microdata mark, key art by being the page's wide 16:9 picture. If the
+/// page changes, this finds nothing and the game keeps its icon.
+fn parse_play_media(html: &str, info: &mut StoreInfo) {
+    let mut rest = html;
+    let mut key_art: Option<String> = None;
+    while let Some(at) = rest.find("<img ") {
+        rest = &rest[at..];
+        let Some(end) = rest.find('>') else { break };
+        let tag = &rest[..end];
+        rest = &rest[end..];
+        let Some(src) = attr(tag, "src") else { continue };
+        let Some(base) = image_base(src) else { continue };
+        let alt = attr(tag, "alt").unwrap_or("");
+        if alt.starts_with("Screenshot ") && attr(tag, "itemprop") == Some("image") {
+            if info.screenshots.len() < MAX_SCREENSHOTS {
+                info.screenshots.push(format!("{}=w1280", base));
+            }
+        } else if key_art.is_none() && alt.is_empty() && src.ends_with("=w648-h364") {
+            key_art = Some(format!("{}=w960", base));
+        }
+    }
+    info.cover = key_art.or_else(|| info.screenshots.first().cloned());
+
+    const TRAILER: &str = "data-trailer-url=\"https://www.youtube.com/embed/";
+    if let Some(at) = html.find(TRAILER) {
+        let id: String = html[at + TRAILER.len()..]
+            .chars()
+            .take_while(|c| c.is_ascii_alphanumeric() || *c == '-' || *c == '_')
+            .collect();
+        if (6..=20).contains(&id.len()) {
+            info.video_id = Some(id);
+        }
+    }
 }
 
 /// "GAME_ROLE_PLAYING" -> "Role Playing"; a bare "GAME" gives nothing.
@@ -245,11 +308,14 @@ pub fn parse_play_store(html: &str) -> Option<StoreInfo> {
             continue;
         }
         let text = |key: &str| v.get(key).and_then(|x| x.as_str()).map(str::trim).filter(|s| !s.is_empty()).map(String::from);
-        return Some(StoreInfo {
+        let mut info = StoreInfo {
             description: text("description"),
             genre: text("applicationCategory").as_deref().and_then(store_genre),
             image: text("image"),
-        });
+            ..StoreInfo::default()
+        };
+        parse_play_media(html, &mut info);
+        return Some(info);
     }
     None
 }
@@ -279,12 +345,15 @@ pub const KIND_ANDROID: &str = "android";
 pub const APP_SCHEME: &str = "android-app://";
 
 /// A library entry for an installed Android app. Its name and icon come from
-/// the device; its description and genre from its Google Play page. With
-/// `lookup`, cover art and screenshots are also looked up by name; that is
-/// left to the user (the Refresh button), because a mobile game often has no
-/// entry there, or shares its name with something else.
+/// the device; description, genre, pictures and trailer from its Google Play
+/// page, which is found by package name and so is certainly the same app.
+/// Only when Play has nothing (an app from elsewhere) and `lookup` is set
+/// (the Refresh button) is it looked up by name, which can find a different
+/// game of the same name.
 pub async fn build_app_game(package: &str, label: &str, icon: Option<String>, keys: &ApiKeys, lookup: bool) -> Game {
-    let store = fetch_play_store(package).await.unwrap_or_default();
+    let found = fetch_play_store(package).await;
+    let lookup = lookup && found.is_none();
+    let store = found.unwrap_or_default();
     let (meta, yt_id, yt_query) = if lookup {
         let mut meta = fetch_rawg(label, &keys.rawg).await;
         if meta.is_none() {
@@ -303,9 +372,13 @@ pub async fn build_app_game(package: &str, label: &str, icon: Option<String>, ke
         // The name on the device is the one the user knows it by.
         name: label.to_string(),
         executable_path: format!("{}{}", APP_SCHEME, package),
-        cover_url: meta.as_ref().and_then(|r| r.cover_url.clone()),
-        background_url: meta.as_ref().and_then(|r| r.background_url.clone()),
-        screenshots: meta.as_ref().map(|r| r.screenshots.clone()).unwrap_or_default(),
+        cover_url: meta.as_ref().and_then(|r| r.cover_url.clone()).or(store.cover.clone()),
+        background_url: meta.as_ref().and_then(|r| r.background_url.clone()).or(store.cover),
+        screenshots: meta
+            .as_ref()
+            .map(|r| r.screenshots.clone())
+            .filter(|s| !s.is_empty())
+            .unwrap_or(store.screenshots),
         description: meta.as_ref().and_then(|r| r.description.clone()).or(store.description),
         genres: meta
             .as_ref()
@@ -314,7 +387,7 @@ pub async fn build_app_game(package: &str, label: &str, icon: Option<String>, ke
             .unwrap_or_else(|| store.genre.into_iter().collect()),
         release_year: meta.as_ref().and_then(|r| r.release_year),
         metacritic: meta.as_ref().and_then(|r| r.metacritic),
-        youtube_video_id: yt_id,
+        youtube_video_id: yt_id.or(store.video_id),
         youtube_search_query: yt_query,
         platform: Some("Android".into()),
         kind: KIND_ANDROID.to_string(),
@@ -390,10 +463,39 @@ mod store_tests {
                 description: Some("Play online pool!".into()),
                 genre: Some("Sports".into()),
                 image: Some("https://play-lh.googleusercontent.com/abc".into()),
+                ..StoreInfo::default()
             })
         );
         assert_eq!(parse_play_store("<html>not found</html>"), None);
         assert_eq!(parse_play_store(r#"<script type="application/ld+json">{broken</script>"#), None);
+    }
+
+    #[test]
+    fn reads_pictures_and_trailer() {
+        let page = |body: &str| format!(
+            r#"<script type="application/ld+json">{{"@type":"SoftwareApplication","name":"X"}}</script>{}"#, body);
+        let html = page(r#"
+            <img src="https://play-lh.googleusercontent.com/icon=s48" alt="Icon image" itemprop="image" />
+            <img src="https://play-lh.googleusercontent.com/key=w648-h364" srcset="x 2x" class="c" />
+            <img src="https://play-lh.googleusercontent.com/a/avatar=s32-mo" aria-hidden="true" />
+            <img src="https://play-lh.googleusercontent.com/one=w526-h296" class="c" alt="Screenshot 1 of 2" itemprop="image" />
+            <img src="https://play-lh.googleusercontent.com/two=w526-h296" class="c" alt="Screenshot 2 of 2" itemprop="image" />
+            <img src="https://elsewhere.example/x=w526-h296" alt="Screenshot 3 of 2" itemprop="image" />
+            <img src="https://play-lh.googleusercontent.com/other=w526-h296" alt="Thumbnail image" />
+            <button aria-label="Play trailer" data-trailer-url="https://www.youtube.com/embed/MkKWx0uVyRw?ps=play&amp;x=1"></button>"#);
+        let info = parse_play_store(&html).unwrap();
+        assert_eq!(info.cover.as_deref(), Some("https://play-lh.googleusercontent.com/key=w960"));
+        assert_eq!(info.screenshots, [
+            "https://play-lh.googleusercontent.com/one=w1280",
+            "https://play-lh.googleusercontent.com/two=w1280",
+        ]);
+        assert_eq!(info.video_id.as_deref(), Some("MkKWx0uVyRw"));
+
+        // No key art: the first screenshot stands in. Nothing found: nothing set.
+        let html = page(r#"<img src="https://play-lh.googleusercontent.com/one=w526-h296" alt="Screenshot 1 of 1" itemprop="image" />"#);
+        assert_eq!(parse_play_store(&html).unwrap().cover.as_deref(), Some("https://play-lh.googleusercontent.com/one=w1280"));
+        let bare = parse_play_store(&page("<p>changed layout</p>")).unwrap();
+        assert!(bare.cover.is_none() && bare.screenshots.is_empty() && bare.video_id.is_none());
     }
 
     #[test]

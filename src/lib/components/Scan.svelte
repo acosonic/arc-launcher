@@ -10,7 +10,7 @@
   export let busy = false
 
   const SHOWN = 400
-  const emit = createEventDispatcher<{ add: string[]; added: Game[] }>()
+  const emit = createEventDispatcher<{ add: string[]; added: Game[]; updated: number }>()
 
   let folder = ''
   let scanning = false
@@ -126,7 +126,7 @@
   </div>
 
   {#if $platform.installed_apps}
-    <div class="max-w-3xl"><InstalledApps on:added={e => emit('added', e.detail)} /></div>
+    <div class="max-w-3xl"><InstalledApps on:added={e => emit('added', e.detail)} on:updated={e => emit('updated', e.detail)} /></div>
     <p class="text-sm font-medium -mb-2">Game files and ROMs</p>
   {/if}
 

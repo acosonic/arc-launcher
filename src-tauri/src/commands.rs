@@ -496,6 +496,47 @@ pub async fn add_installed_apps(app: AppHandle, apps: Vec<AppChoice>) -> Vec<Gam
     added
 }
 
+/// Fetches the details of every Android game in the library again (name
+/// and icon from the device, the rest from Google Play), keeping what the
+/// user set. Returns how many were updated.
+#[tauri::command]
+pub async fn refresh_installed_apps(app: AppHandle) -> usize {
+    let keys = store::get_api_keys(&app);
+    let games: Vec<Game> = store::get_games(&app)
+        .into_iter()
+        .filter(|g| g.executable_path.starts_with(APP_SCHEME))
+        .collect();
+    let mut updated = 0;
+    for batch in games.chunks(6) {
+        let mut tasks = tokio::task::JoinSet::new();
+        for game in batch.iter().cloned() {
+            let package = game.executable_path[APP_SCHEME.len()..].to_string();
+            let icon = app_icon(&app, &package).or_else(|| game.icon.clone());
+            let keys = keys.clone();
+            tasks.spawn(async move {
+                let fresh = build_app_game(&package, &game.name, icon, &keys, false).await;
+                Game {
+                    id: game.id,
+                    added_at: game.added_at,
+                    last_played: game.last_played,
+                    launch_args: game.launch_args,
+                    favorite: game.favorite,
+                    folder: game.folder,
+                    tags: game.tags,
+                    ..fresh
+                }
+            });
+        }
+        while let Some(done) = tasks.join_next().await {
+            if let Ok(game) = done {
+                store::save_game(&app, game);
+                updated += 1;
+            }
+        }
+    }
+    updated
+}
+
 /// What this build can do, so the interface offers only that.
 #[derive(Serialize)]
 pub struct PlatformInfo {
