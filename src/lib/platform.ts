@@ -1,5 +1,6 @@
 // What the system the app runs on can do, and messages about what it cannot.
 
+import { holdMusic } from './chip/music'
 import { get, writable } from 'svelte/store'
 import { api } from './tauri'
 import type { Game, PlatformInfo } from './types'
@@ -36,6 +37,7 @@ export async function launch(game: Game) {
   }
   const result = await api.launchGame(game.id)
   if (!result.started) say(result.message ?? `Could not start ${game.name}.`, 8000)
+  else holdMusic()
   return result.started
 }
 

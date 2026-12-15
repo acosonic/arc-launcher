@@ -38,6 +38,7 @@
 - **🎮 Controller and keyboard navigation** — browse with the arrow keys or a gamepad: D-pad or stick to move, A to open, B to go back, X to favorite, Start to play, LB / RB to switch sections. The launcher ignores the controller while a game has the focus.
 - **📱 Android** — the same library on a phone or tablet: finds the games installed on the device, starts them, and takes pictures and descriptions from their Google Play pages. See [docs/ANDROID.md](docs/ANDROID.md).
 - **🕹️ ROMs start in your emulator** — Play on a ROM starts the emulator for that system from your library (add the emulator once; Scan finds it), with the ROM as its argument.
+- **🎵 Chiptune and an old-school About screen** — a tune in the style of 1980s home computers, played by the app itself from three voices and noise (no samples, nothing downloaded; off until you turn it on), and an About screen with stars, colour bars and a scrolling text.
 - **🖌️ Themes** — drop a `.css` file into the themes folder to recolour or restyle the app, or a folder with Smarty-style `.tpl` templates to rebuild whole views; five examples included.
 - **▶️ YouTube trailers** — embedded player or a search link per game.
 - **🔐 Local-first** — your library and API keys are stored locally and auto-saved; keys are only sent to their own services.
