@@ -10,6 +10,7 @@
   import Cover from './Cover.svelte'
   import TemplateView from './TemplateView.svelte'
   import Organize from './Organize.svelte'
+  import { playedText } from '../plays'
   import { component, gameData, toggleFavorite, type TemplateAction } from '../tpl/view'
   export let game: Game
   /** Folders and tags in use across the library, for suggestions. */
@@ -106,6 +107,7 @@
             </span>
           {/if}
         </div>
+        {#if playedText(game)}<p data-ui="play-count" class="text-xs text-dim">{playedText(game)}</p>{/if}
 
         <div class="flex flex-wrap gap-2 mt-1">
           {#if canPlay(game, $platform)}

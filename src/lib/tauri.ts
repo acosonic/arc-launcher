@@ -4,7 +4,7 @@ import type { Game, ApiKeys, ScanResult, ThemeState, PlatformInfo, StorageAccess
 export const api = {
   getGames: () => invoke<Game[]>('get_games'),
   addGame: (path: string) => invoke<{ success: boolean; game?: Game; error?: string }>('add_game', { path }),
-  launchGame: (id: string) => invoke<{ started: boolean; message: string | null }>('launch_game', { id }),
+  launchGame: (id: string) => invoke<{ started: boolean; message: string | null; game: Game | null }>('launch_game', { id }),
   deleteGame: (id: string) => invoke<boolean>('delete_game', { id }),
   refetchMetadata: (id: string) => invoke<{ success: boolean; game?: Game; error?: string }>('refetch_metadata', { id }),
   setLaunchArgs: (id: string, args: string) => invoke<{ success: boolean; game?: Game; error?: string }>('set_launch_args', { id, args }),

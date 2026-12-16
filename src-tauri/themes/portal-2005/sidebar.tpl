@@ -5,7 +5,7 @@
            $genres, $platforms, $folders, $tags (lists of names),
            $genre, $platform, $folder (active filter or ""), $active_tags (list),
            $favorites_only, $favorite_count
-  Actions: data-action="view" data-view="library|scan|settings"
+  Actions: data-action="view" data-view="library|plays|scan|settings"
            data-action="favorites"                     show only favourites, or all again
            data-action="genre" / "platform" / "folder" with data-value="…" ("" clears the filter)
            data-action="tag" data-value="…"            switches one tag on or off ("" clears all)
@@ -31,6 +31,7 @@
     <ul class="p-menu">
       <li><a data-action="view" data-view="library" tabindex="0" class="{if $view == 'library' and !$favorites_only}on{/if}">Library</a> <small>({$game_count})</small></li>
       <li><a data-action="favorites" tabindex="0" class="{if $view == 'library' and $favorites_only}on{/if}">Favorites</a> <small>({$favorite_count})</small></li>
+      <li><a data-action="view" data-view="plays" tabindex="0" class="{if $view == 'plays'}on{/if}">Most played</a></li>
       <li><a data-action="view" data-view="scan" tabindex="0" class="{if $view == 'scan'}on{/if}">Scan for games</a></li>
       <li><a data-action="view" data-view="settings" tabindex="0" class="{if $view == 'settings'}on{/if}">Settings</a></li>
     </ul>
