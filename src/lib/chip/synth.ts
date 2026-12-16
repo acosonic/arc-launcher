@@ -60,7 +60,7 @@ export class Synth {
   }
 
   /** One note: attack, hold, release. Returns the gain it plays through. */
-  private note(wave: PeriodicWave | OscillatorType, hz: number, at: number, length: number, level: number, to: AudioNode = this.out): OscillatorNode {
+  note(wave: PeriodicWave | OscillatorType, hz: number, at: number, length: number, level: number, to: AudioNode = this.out): OscillatorNode {
     const ctx = this.ctx
     const osc = ctx.createOscillator()
     if (typeof wave === 'string') osc.type = wave as OscillatorType
@@ -77,7 +77,8 @@ export class Synth {
     return osc
   }
 
-  private hit(at: number, length: number, level: number, cutoff: number, type: BiquadFilterType) {
+  /** A burst of filtered noise. */
+  hit(at: number, length: number, level: number, cutoff: number, type: BiquadFilterType) {
     const ctx = this.ctx
     const src = ctx.createBufferSource()
     src.buffer = this.noise
@@ -92,7 +93,7 @@ export class Synth {
     src.stop(at + length + 0.02)
   }
 
-  private kick(at: number) {
+  kick(at: number) {
     const ctx = this.ctx
     const osc = ctx.createOscillator()
     osc.type = 'triangle'

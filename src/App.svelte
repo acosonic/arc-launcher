@@ -16,6 +16,7 @@
   import GamePage from './lib/components/GamePage.svelte'
   import Plays from './lib/components/Plays.svelte'
   import About from './lib/components/About.svelte'
+  import { flying } from './lib/flight/state'
   import { initMusic } from './lib/chip/music'
   import Settings from './lib/components/Settings.svelte'
   import Scan from './lib/components/Scan.svelte'
@@ -287,7 +288,7 @@
       <GameGrid games={filtered} total={games.length} on:select={e => { openGame(e.detail); refocus('[data-nav-default]') }} on:update={e => handleGameUpdate(e.detail)} />
     {/if}
 
-    {#if $padConnected}
+    {#if $padConnected && !$flying}
       <PadHints inGame={!!selectedGame} canPlay={$platform.can_launch || $platform.installed_apps} />
     {/if}
 

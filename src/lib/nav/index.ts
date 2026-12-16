@@ -17,6 +17,22 @@ export const padConnected = writable(false)
 /** "keys" after keyboard or controller navigation, "pointer" after the mouse was used. */
 export const inputMode = writable<'pointer' | 'keys'>('pointer')
 
+type Interceptor = (c: PadCommand) => boolean
+const interceptors: Interceptor[] = []
+
+/**
+ * Lets a screen take controller commands for itself: the one registered
+ * last is asked first, and returns true for a command that should do
+ * nothing else. Returns its remover.
+ */
+export function interceptPad(fn: Interceptor): () => void {
+  interceptors.push(fn)
+  return () => {
+    const i = interceptors.lastIndexOf(fn)
+    if (i >= 0) interceptors.splice(i, 1)
+  }
+}
+
 export interface NavHandlers {
   /** Toggle the favourite mark of the game with this id (null: the game being shown). */
   favorite: (id: string | null) => void
@@ -87,6 +103,7 @@ export function initNavigation(handlers: NavHandlers): () => void {
   }
 
   function onPad(c: PadCommand) {
+    for (let i = interceptors.length - 1; i >= 0; i--) if (interceptors[i](c)) return
     if (c.type === 'scroll') { scrollBy(c.amount); return }
     setMode('keys')
     switch (c.type) {
