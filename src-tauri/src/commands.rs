@@ -19,6 +19,33 @@ pub struct GameResult {
     pub error: Option<String>,
 }
 
+/// Reads a Windows Internet Shortcut (.url) and returns the URL= value.
+/// Used both when adding a game (so we store the URI, not the .url path)
+/// and as a launch-time fallback in case a .url slipped into an older library.
+fn read_url_shortcut(path: &str) -> Option<String> {
+    let text = std::fs::read_to_string(path).ok()?;
+    for line in text.lines() {
+        if let Some(url) = line.trim().strip_prefix("URL=") {
+            let url = url.trim().to_string();
+            if !url.is_empty() {
+                return Some(url);
+            }
+        }
+    }
+    None
+}
+
+/// If `path` is a Windows .url shortcut, resolve it to its URL= target.
+/// Otherwise return the path unchanged.
+fn resolve_shortcut(path: &str) -> String {
+    if path.to_ascii_lowercase().ends_with(".url") {
+        if let Some(url) = read_url_shortcut(path) {
+            return url;
+        }
+    }
+    path.to_string()
+}
+
 /// Starts a game: a real executable is spawned directly; a launch command
 /// from a .desktop entry (which may carry arguments) runs through the shell;
 /// ROMs, .lnk and .app are handed to the program the OS associates with them.
@@ -36,6 +63,19 @@ fn shell_line(path: &str, args: &str, quote_path: bool) -> String {
 
 fn launch_path(app: &AppHandle, kind: &str, path: &str, args: &str) -> bool {
     let args = args.trim();
+
+    // URI schemes (steam://, epic://, https://, etc.) go straight to the OS.
+    if path.contains("://") {
+        return app.opener().open_url(path, None::<&str>).is_ok();
+    }
+
+    // .url shortcuts that survived into the library are resolved on the fly.
+    if path.to_ascii_lowercase().ends_with(".url") {
+        if let Some(url) = read_url_shortcut(path) {
+            return app.opener().open_url(&url, None::<&str>).is_ok();
+        }
+    }
+
     if kind != "rom" {
         if std::path::Path::new(path).exists() {
             let mut cmd = std::process::Command::new(path);
@@ -94,6 +134,8 @@ pub async fn get_games(app: AppHandle) -> Vec<Game> {
 
 #[tauri::command]
 pub async fn add_game(app: AppHandle, path: String) -> GameResult {
+    // Resolve .url shortcuts to their target URI before dedup and storage.
+    let path = resolve_shortcut(&path);
     let lower = path.to_lowercase();
     let dup = store::get_games(&app)
         .into_iter()
@@ -133,6 +175,9 @@ fn now_ms() -> i64 {
 /// Starts `emulator` with the ROM. The emulator runs from its own folder,
 /// as it does when started by hand.
 fn run_in_emulator(emulator: &Game, rom_path: &str, rom_args: &str) -> bool {
+    // Strip the \\?\ extended-length prefix that Windows canonicalize() adds;
+    // most emulators reject it and report "application not found".
+    let rom_path = rom_path.strip_prefix(r"\\?\").unwrap_or(rom_path);
     let program = std::path::Path::new(&emulator.executable_path);
     match emulate::start_command(emulator, program.exists(), rom_path, rom_args) {
         Start::Program { program: exe, args } => {

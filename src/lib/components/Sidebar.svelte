@@ -2,6 +2,7 @@
   import { createEventDispatcher } from 'svelte'
   import SearchBox from './SearchBox.svelte'
   import { platform } from '../platform'
+  import { getCurrentWindow } from '@tauri-apps/api/window'
   import logo from '../../assets/arc-logo.svg'
   import { musicOn } from '../chip/music'
   import TemplateView from './TemplateView.svelte'
@@ -117,6 +118,15 @@
       About
       {#if $musicOn}<span data-ui="music-on" class="ml-auto text-xs text-accent" title="Music is on">♪</span>{/if}
     </button>
+    {#if !$platform.mobile}
+    <button on:click={() => getCurrentWindow().close()}
+      class="flex items-center gap-2.5 px-3 py-2 rounded-md text-sm transition-colors w-full text-left text-dim hover:text-red-400 hover:bg-border mt-1">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/>
+      </svg>
+      Exit
+    </button>
+    {/if}
   </nav>
 
   {#if genres.length || platforms.length || folders.length || tags.length}

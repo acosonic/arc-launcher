@@ -96,7 +96,10 @@ fn is_likely_library(path_lower: &str) -> bool {
 }
 
 fn candidate(path: &Path, kind: &str, platform: Option<&str>, size: u64) -> Candidate {
-    let p = path.to_string_lossy().to_string();
+    let raw = path.to_string_lossy();
+    // Windows canonicalize() prepends \\?\ for extended-length paths.
+    // Strip it: most emulators and launchers reject that prefix as an argument.
+    let p = raw.strip_prefix(r"\\?\").unwrap_or(&raw).to_string();
     Candidate {
         name: path
             .file_name()
