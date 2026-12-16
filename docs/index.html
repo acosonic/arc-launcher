@@ -84,6 +84,8 @@
     color: var(--text); font-size: 13px; padding: 6px 6px 6px 16px; border-radius: 14px;
   }
   .flight-panel kbd { color: #c3baff; font: bold 13px monospace; }
+  .flight-stats { display: grid; justify-items: end; line-height: 1.25; gap: 2px; }
+  #lives { color: #ff7291; letter-spacing: 3px; font-size: 15px; }
   #flight-score { min-width: 8ch; text-align: right; color: #ffcf81; font: bold 14px monospace; }
   .flight-panel button {
     cursor: pointer; font: inherit; font-weight: 600; border: 0; border-radius: 9px;
@@ -92,14 +94,35 @@
   #fire { background: #ffa365; color: #31162e; }
   #fire:hover, #fire:active { background: #ffcb87; }
   #fire kbd { color: #62243b; margin-left: 5px; }
+  #bomb { position: relative; overflow: hidden; color: #f1ecff; background: #64419d; }
+  #bomb:hover { background: #784cc2; }
+  #bomb kbd { color: #fff; margin-left: 5px; }
+  #bomb:disabled { color: #ded3f4; background: #35304a; cursor: default; }
+  #bomb:disabled::after {
+    content: ""; position: absolute; inset: auto 0 0; height: 4px; background: #bf9bff;
+    transform-origin: left; transform: scaleX(var(--charge, 0));
+  }
+  #effects { display: grid; place-items: center; color: #c9c7e1; width: 44px; padding: 0; background: var(--border); }
+  #effects:hover { background: #3c3753; }
+  #effects[aria-pressed="true"] .muted, #effects[aria-pressed="false"] .audible { display: none; }
+  #flight:not(.lost) .on-loss, #flight.lost :is(#ship, .piloting, #fire, #bomb, #lives) { display: none; }
+  #retry { background: #92f1de; color: #162e36; }
+  #retry kbd { color: #21595b; }
   #land { background: #5148c8; color: white; }
   #land:hover { background: #665dda; }
   #land kbd { color: #efecff; margin-left: 6px; }
-  @media (max-width: 620px), (pointer: coarse) { .flight-keys { display: none; } }
-  @media (max-width: 360px) {
-    .flight-panel { padding-left: 9px; gap: 6px; }
+  @media (max-width: 770px), (pointer: coarse) { .flight-keys { display: none; } }
+  @media (max-width: 530px) {
+    .flight-panel { padding-left: 10px; gap: 6px; }
     .flight-panel button { padding: 10px; }
-    .flight-panel .drag-detail { display: none; }
+    .flight-panel .piloting { display: none; }
+    .flight-panel .on-loss[role="status"] { font-size: 12px; }
+  }
+  @media (max-width: 370px) {
+    .flight-panel { padding: 4px; gap: 4px; }
+    .flight-panel button { padding: 7px; }
+    #flight-score { min-width: 7ch; font-size: 12px; }
+    #flight.lost #effects { display: none; }
   }
   /* The engine: three layers of flame, each stretching from the nozzle at
      its own pace, so the shape never repeats in an obvious loop. */
@@ -524,13 +547,26 @@
   <canvas aria-hidden="true"></canvas>
   <svg id="ship" viewBox="0 0 512 512" aria-hidden="true"></svg>
   <div class="flight-panel">
-    <span role="status"><span class="flight-keys"><kbd>WASD</kbd> · <kbd>← ↑ ↓ →</kbd> · </span>Drag<span class="drag-detail"> the rocket</span></span>
-    <span id="flight-score">0 pts</span>
+    <span class="piloting"><span class="flight-keys"><kbd>WASD</kbd> · <kbd>← ↑ ↓ →</kbd> · </span>Drag the rocket</span>
+    <span class="on-loss" role="status">Flight over</span>
+    <span class="flight-stats">
+      <span id="lives" aria-label="3 lives">♥♥♥</span>
+      <span id="flight-score">0 pts</span>
+    </span>
+    <button id="effects" type="button" aria-label="Sound effects" aria-pressed="true" title="Mute sound effects">
+      <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M3 9h4l5-4v14l-5-4H3Z"/>
+        <path class="audible" d="M16 9q3 3 0 6m3-9q6 6 0 12"/>
+        <path class="muted" d="m16 10 5 5m0-5-5 5"/>
+      </svg>
+    </button>
     <button id="fire" type="button" aria-keyshortcuts="Space">Fire <kbd class="flight-keys">Space</kbd></button>
+    <button id="bomb" type="button" aria-keyshortcuts="B" title="Clear asteroids and blast nearby objects">Bomb <kbd class="flight-keys">B</kbd></button>
+    <button id="retry" class="on-loss" type="button" aria-keyshortcuts="R">Retry <kbd class="flight-keys">R</kbd></button>
     <button id="land" type="button">Land <kbd class="flight-keys">Esc</kbd></button>
   </div>
 </div>
-<script src="flight.js?v=2" defer></script>
+<script src="flight.js?v=3" defer></script>
 <script>
   // The sky behind the hero. The rocket flies up, so the stars fall past
   // it: far ones slowly, near ones faster. Two planets drift by and now and
@@ -916,6 +952,60 @@
       if (s % 2 === 1) this.hit(t, 0.03, 0.09, 7000, 'highpass');
       if (bar.fill && s >= 12) this.hit(t, 0.07, 0.22, 1200 + (s - 12) * 500, 'bandpass');
     }
+  };
+
+  // Reuse the chiptune synth, but pausing the song must not silence the game.
+  window.createFlightSounds = function () {
+    var Ctor = window.AudioContext || window.webkitAudioContext;
+    if (!Ctor) return null;
+    var ctx = new Ctor();
+    var s = new Synth(ctx, ctx.destination);
+    s.out.gain.value = .24;
+    return {
+      resume: function () { if (ctx.state === 'suspended') ctx.resume().catch(function () {}); },
+      close: function () { ctx.close().catch(function () {}); },
+      play: function (name) {
+        var t = ctx.currentTime;
+        function sweep(from, to, duration, volume, wave) {
+          var osc = s.tone(wave || 'triangle', from, t, duration, volume);
+          osc.frequency.exponentialRampToValueAtTime(to, t + duration);
+        }
+        switch (name) {
+          case 'launch':
+            s.hit(t, .36, .34, 950, 'lowpass');
+            sweep(130, 660, .32, .19);
+            break;
+          case 'shot':
+            sweep(1350, 270, .095, .13, 'sine');
+            break;
+          case 'hit':
+            s.hit(t, .09, .24, 2400, 'bandpass');
+            sweep(495, 990, .075, .13);
+            break;
+          case 'rock':
+            s.hit(t, .26, .48, 1800, 'lowpass');
+            sweep(290, 68, .18, .26);
+            break;
+          case 'charge':
+            sweep(180, 1050, .28, .14);
+            break;
+          case 'boom':
+            s.kick(t);
+            s.hit(t, .48, .85, 1350, 'lowpass');
+            sweep(120, 36, .46, .25, 'sine');
+            break;
+          case 'damage':
+            sweep(250, 78, .22, .14, 'sawtooth');
+            break;
+          case 'lost':
+            s.hit(t, .4, .5, 1200, 'lowpass');
+            [440, 330, 262, 110].forEach(function (hz, i) {
+              s.tone('triangle', hz, t + i * .14, i === 3 ? .36 : .13, .34);
+            });
+            break;
+        }
+      }
+    };
   };
 
   // ── Player ───────────────────────────────────────────────────────────────
