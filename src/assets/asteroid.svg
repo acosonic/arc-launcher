@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="160" height="160">
+  <defs>
+    <linearGradient id="rock" x1=".2" y1="0" x2=".7" y2="1">
+      <stop stop-color="#fcb37d"/>
+      <stop offset=".35" stop-color="#a35e83"/>
+      <stop offset=".8" stop-color="#503161"/>
+      <stop offset="1" stop-color="#261a43"/>
+    </linearGradient>
+    <linearGradient id="rim" x2=".3" y2="1">
+      <stop stop-color="#ffecab"/>
+      <stop offset=".52" stop-color="#ff844b"/>
+      <stop offset="1" stop-color="#dc4673"/>
+    </linearGradient>
+    <g id="pit">
+      <ellipse rx="14" ry="11" cy="2" fill="#ffc597" opacity=".6"/>
+      <ellipse rx="14" ry="11" fill="#3a1b41"/>
+      <ellipse rx="10" ry="7" cx="2" cy="3" fill="#744063"/>
+    </g>
+  </defs>
+  <path d="M8 37 23 15 46 5 71 9 92 32 96 53 86 61 82 78 60 94 31 89 11 72 4 51Z"
+        fill="url(#rock)" stroke="url(#rim)" stroke-width="4" stroke-linejoin="round"/>
+  <path fill="#ffdc99" d="M9 38 24 16 46 6 69 10 41 14 24 24Z"/>
+  <path fill="#4c284f" d="M73 14 91 33 94 51 84 61 81 49 85 38Z"/>
+  <path fill="#281437" d="M12 70 37 80 57 76 71 79 84 62 80 77 59 92 32 87Z"/>
+  <path fill="#d48283" d="M6 51 15 41 21 55 14 70Z"/>
+  <use href="#pit" transform="translate(36 34) rotate(-26) scale(1.12)"/>
+  <use href="#pit" transform="translate(63 24) rotate(30) scale(.52)"/>
+  <use href="#pit" transform="translate(32 66) rotate(24) scale(.54)"/>
+  <use href="#pit" transform="translate(69 61) rotate(-35) scale(.68)"/>
+  <path fill="#ff7741" d="M96 45 71 42 58 50 55 30 48 49 35 53 48 54 43 74 53 90 49 70 56 56 74 45Z"/>
+  <path fill="#fff3ad" d="M73 43 55 54 46 71 51 52 54 41 55 52Z"/>
+</svg>

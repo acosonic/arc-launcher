@@ -17,7 +17,14 @@
     --accent: #6c63ff; --accent-h: #8079ff; --warm: #ff7a45;
   }
   * { box-sizing: border-box; }
-  html { scroll-behavior: smooth; }
+  /* Dark scrollbars, for the page and for everything that scrolls in it. */
+  html { scroll-behavior: smooth; color-scheme: dark; scrollbar-color: #45455c var(--bg); }
+  html * { scrollbar-width: thin; scrollbar-color: #3a3a4e transparent; }
+  @supports not (scrollbar-color: auto) {
+    ::-webkit-scrollbar { width: 10px; height: 10px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #3a3a4e; border-radius: 5px; }
+  }
   body {
     margin: 0; background: var(--bg); color: var(--text);
     font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, Ubuntu, sans-serif;
@@ -31,12 +38,13 @@
 
   header.nav { position: sticky; top: 0; z-index: 10; background: rgba(14,14,19,.85); backdrop-filter: blur(10px); border-bottom: 1px solid var(--border); }
   .nav .wrap { display: flex; align-items: center; gap: 28px; height: 60px; }
-  .brand { display: flex; align-items: center; gap: 10px; color: var(--text); font-weight: 700; font-size: 17px; }
+  .brand { display: flex; align-items: center; gap: 10px; color: var(--text); font-weight: 700; font-size: 17px; white-space: nowrap; }
   .brand img { width: 30px; height: 30px; }
-  .nav nav { display: flex; gap: 22px; margin-left: auto; font-size: 14px; }
+  .nav nav { display: flex; align-items: center; gap: 22px; margin-left: auto; font-size: 14px; }
   .nav nav a { color: var(--dim); }
   .nav nav a:hover { color: var(--text); text-decoration: none; }
-  @media (max-width: 640px) { .nav nav a.opt { display: none; } }
+  @media (max-width: 640px) { .nav nav a.opt { display: none; } .nav .wrap { gap: 14px; } .nav nav { gap: 16px; } }
+  @media (max-width: 440px) { .nav nav a.opt2 { display: none; } }
 
   .hero { position: relative; overflow: hidden; text-align: center; padding: 72px 0 0; }
   .hero::before {
@@ -47,7 +55,83 @@
   .hero > * { position: relative; }
   /* The sky behind the hero: stars, two planets and meteors, drawn on a canvas. */
   .hero > canvas.sky { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-  .hero .logo { display: block; width: 120px; height: 120px; overflow: visible; margin: 0 auto 20px; filter: drop-shadow(0 12px 30px rgba(108,99,255,.45)); animation: hover 5s ease-in-out infinite; }
+  .launch-pad { display: block; position: relative; width: 120px; height: 120px; margin: 0 auto 20px; cursor: pointer; }
+  .hero .logo { display: block; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 12px 30px rgba(108,99,255,.45)); animation: hover 5s ease-in-out infinite; }
+  .launch-hint {
+    position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); padding: 0 0 12px;
+    display: flex; align-items: center; gap: 8px; font-size: 13px; white-space: nowrap; color: #e2deff;
+    opacity: 0; transition: opacity .22s; pointer-events: none;
+  }
+  .launch-pad:is(:hover, :focus-within, .tease, .typing) .launch-hint { opacity: 1; pointer-events: auto; }
+  .launch-key {
+    position: relative; font: 600 16px/1.55 monospace; letter-spacing: .12em;
+    padding: 0 7px 0 9px; background: #211d37; color: #b9afff;
+    border: 1px solid #696194; border-radius: 6px; box-shadow: 0 2px #49426c;
+  }
+  #launch-code {
+    position: absolute; inset: 0; width: 100%; height: 100%; padding: inherit; border: 0;
+    background: transparent; color: #ffbf7e; font: inherit; letter-spacing: inherit; border-radius: inherit;
+  }
+  #launch-code:focus { outline: 2px solid #a99bff; outline-offset: 2px; }
+  .in-flight .launch-pad { pointer-events: none; }
+  .in-flight .launch-hint { display: none; }
+  .in-flight .flight-hit { visibility: hidden; }
+  #flight {
+    position: fixed; inset: 0; z-index: 20; pointer-events: none; overflow: hidden;
+  }
+  #ship {
+    position: absolute; top: 0; left: 0; width: clamp(86px, 12vw, 112px); aspect-ratio: 1;
+    pointer-events: auto; touch-action: none; user-select: none; cursor: grab;
+    filter: drop-shadow(0 2px 4px #150f3d) drop-shadow(0 0 10px #7d5fff88);
+  }
+  #ship:active { cursor: grabbing; }
+  .flight-panel {
+    position: absolute; bottom: calc(16px + env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%);
+    display: flex; align-items: center; gap: 9px; white-space: nowrap; pointer-events: auto;
+    background: #17171ff5; border: 1px solid #575078; box-shadow: 0 6px 30px #0008;
+    color: var(--text); font-size: 13px; padding: 6px 6px 6px 16px; border-radius: 14px;
+  }
+  .flight-panel kbd { color: #c3baff; font: bold 13px monospace; }
+  .flight-stats { display: grid; justify-items: end; line-height: 1.25; gap: 2px; }
+  #lives { color: #ff7291; letter-spacing: 3px; font-size: 15px; }
+  #flight-score { min-width: 8ch; text-align: right; color: #ffcf81; font: bold 14px monospace; }
+  .flight-panel button {
+    cursor: pointer; font: inherit; font-weight: 600; border: 0; border-radius: 9px;
+    padding: 11px 15px; min-height: 44px; touch-action: none; user-select: none; -webkit-touch-callout: none;
+  }
+  #fire { background: #ffa365; color: #31162e; }
+  #fire:hover, #fire:active { background: #ffcb87; }
+  #fire kbd { color: #62243b; margin-left: 5px; }
+  #bomb { position: relative; overflow: hidden; color: #f1ecff; background: #64419d; }
+  #bomb:hover { background: #784cc2; }
+  #bomb kbd { color: #fff; margin-left: 5px; }
+  #bomb:disabled { color: #ded3f4; background: #35304a; cursor: default; }
+  #bomb:disabled::after {
+    content: ""; position: absolute; inset: auto 0 0; height: 4px; background: #bf9bff;
+    transform-origin: left; transform: scaleX(var(--charge, 0));
+  }
+  #effects { display: grid; place-items: center; color: #c9c7e1; width: 44px; padding: 0; background: var(--border); }
+  #effects:hover { background: #3c3753; }
+  #effects[aria-pressed="true"] .muted, #effects[aria-pressed="false"] .audible { display: none; }
+  #flight:not(.lost) .on-loss, #flight.lost :is(#ship, .piloting, #fire, #bomb, #lives) { display: none; }
+  #retry { background: #92f1de; color: #162e36; }
+  #retry kbd { color: #21595b; }
+  #land { background: #5148c8; color: white; }
+  #land:hover { background: #665dda; }
+  #land kbd { color: #efecff; margin-left: 6px; }
+  @media (max-width: 770px), (pointer: coarse) { .flight-keys { display: none; } }
+  @media (max-width: 530px) {
+    .flight-panel { padding-left: 10px; gap: 6px; }
+    .flight-panel button { padding: 10px; }
+    .flight-panel .piloting { display: none; }
+    .flight-panel .on-loss[role="status"] { font-size: 12px; }
+  }
+  @media (max-width: 370px) {
+    .flight-panel { padding: 4px; gap: 4px; }
+    .flight-panel button { padding: 7px; }
+    #flight-score { min-width: 7ch; font-size: 12px; }
+    #flight.lost #effects { display: none; }
+  }
   /* The engine: three layers of flame, each stretching from the nozzle at
      its own pace, so the shape never repeats in an obvious loop. */
   .flame { transform-box: view-box; transform-origin: 256px 366px; animation: burn .5s ease-in-out infinite; }
@@ -156,18 +240,18 @@
   #music-btn.on { color: var(--accent-h); border-color: var(--accent); background: rgba(108,99,255,.12); }
 
   /* ── Interactive demo launcher ─────────────────────────────────────── */
-  .dm { cursor:default; user-select:none; }
+  .dm { cursor:default; user-select:none; text-align:left; }
   .dm-bar { display:flex; align-items:center; gap:7px; padding:10px 16px; background:var(--surface); border-bottom:1px solid var(--border); }
   .dm-dot { width:11px; height:11px; border-radius:50%; }
   .dm-dot.r{background:#ff5f57}.dm-dot.y{background:#febc2e}.dm-dot.g{background:#28c840}
   .dm-title { flex:1; text-align:center; font-size:12px; color:var(--muted); font-weight:500; }
   .dm-badge { font-size:10px; color:var(--accent-h); background:rgba(108,99,255,.14); border:1px solid rgba(108,99,255,.35); border-radius:20px; padding:2px 9px; font-weight:500; }
-  .dm-layout { display:flex; height:544px; overflow:hidden; }
+  .dm-layout { position:relative; display:flex; height:572px; overflow:hidden; }
   /* sidebar */
   .dm-side { width:200px; min-width:148px; border-right:1px solid var(--border); overflow-y:auto; display:flex; flex-direction:column; background:var(--surface); flex-shrink:0; }
   .dm-brand { display:flex; align-items:center; gap:9px; padding:14px 16px 8px; font-size:15px; font-weight:700; color:var(--text); }
-  .dm-search-wrap { margin:0 10px 6px; display:flex; align-items:center; gap:7px; background:var(--bg); border:1px solid var(--border); border-radius:8px; padding:0 10px; height:32px; color:var(--muted); }
-  .dm-search-wrap input { flex:1; background:none; border:none; outline:none; color:var(--text); font-size:13px; font-family:inherit; }
+  .dm-search-wrap { margin:0 10px 6px; display:flex; align-items:center; gap:7px; background:var(--bg); border:1px solid var(--border); border-radius:8px; padding:0 10px; height:32px; flex-shrink:0; color:var(--muted); }
+  .dm-search-wrap input { flex:1; min-width:0; background:none; border:none; outline:none; color:var(--text); font-size:13px; font-family:inherit; }
   .dm-search-wrap input::placeholder { color:var(--muted); }
   .dm-ni { display:flex; align-items:center; gap:9px; padding:6px 14px; font-size:13px; color:var(--dim); background:none; border:none; cursor:pointer; text-align:left; font-family:inherit; width:100%; transition:background .1s,color .1s; }
   .dm-ni:hover { background:rgba(255,255,255,.04); color:var(--text); }
@@ -175,16 +259,19 @@
   .dm-ni em { margin-left:auto; font-style:normal; font-size:11px; color:var(--muted); }
   .dm-ni.active em { color:var(--accent-h); }
   .dm-sl { padding:12px 14px 3px; font-size:10px; text-transform:uppercase; letter-spacing:.08em; color:var(--muted); font-weight:600; }
-  .dm-fi { display:flex; align-items:center; padding:5px 14px 5px 22px; font-size:13px; color:var(--dim); background:none; border:none; cursor:pointer; text-align:left; font-family:inherit; width:100%; transition:color .1s; }
+  .dm-fi { display:flex; align-items:center; line-height:1.45; padding:3px 14px 3px 22px; font-size:13px; color:var(--dim); background:none; border:none; cursor:pointer; text-align:left; font-family:inherit; width:100%; transition:color .1s; }
   .dm-fi:hover { color:var(--text); }
   .dm-fi.active { color:var(--accent-h); font-weight:500; }
-  .dm-drop { margin-top:auto; padding:11px 14px; font-size:12px; color:var(--muted); display:flex; align-items:center; gap:7px; border-top:1px solid var(--border); }
+  .dm-drop { margin-top:auto; padding:9px 12px; font-size:11px; white-space:nowrap; color:var(--muted); display:flex; align-items:center; gap:7px; border-top:1px solid var(--border); }
   /* main / grid */
   .dm-main { flex:1; min-width:0; background:var(--bg); position:relative; overflow:hidden; }
-  .dm-grid { height:100%; overflow-y:auto; padding:14px; display:grid; grid-template-columns:repeat(auto-fill,minmax(190px,1fr)); gap:14px; align-content:start; box-sizing:border-box; }
+  .dm-grid { height:100%; overflow-y:auto; padding:14px; display:grid; grid-template-columns:repeat(auto-fill,minmax(190px,1fr)); gap:14px; align-content:start; grid-auto-rows:max-content; box-sizing:border-box; }
   .dm-card { border-radius:10px; overflow:hidden; cursor:pointer; background:var(--raised); transition:transform .15s,box-shadow .15s; }
   .dm-card:hover { transform:translateY(-3px); box-shadow:0 14px 36px rgba(0,0,0,.6); }
   .dm-card-art { position:relative; aspect-ratio:460/215; overflow:hidden; }
+  /* Drawn behind every picture, and seen where the picture cannot be loaded. */
+  .dm-art { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-weight:800; font-size:34px; letter-spacing:.04em; color:rgba(255,255,255,.8); text-shadow:0 3px 14px rgba(0,0,0,.45); }
+  .dm-card-art img { position:relative; }
   .dm-card-art img { width:100%; height:100%; object-fit:cover; display:block; max-width:none; }
   .dm-score { position:absolute; top:7px; left:7px; min-width:26px; height:24px; border-radius:5px; display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:700; padding:0 5px; }
   .dm-score.g{background:#15803d;color:#fff}.dm-score.y{background:#a16207;color:#fff}.dm-score.r{background:#991b1b;color:#fff}
@@ -200,7 +287,8 @@
   .dm-gscroll { flex:1; overflow-y:auto; }
   .dm-gbody { display:flex; min-height:100%; }
   .dm-gcov { width:200px; min-width:160px; flex-shrink:0; padding:20px 14px 20px 20px; }
-  .dm-gcov img { width:100%; border-radius:8px; box-shadow:0 8px 28px rgba(0,0,0,.55); display:block; max-width:none; }
+  .dm-gart { position:relative; aspect-ratio:2/3; border-radius:8px; overflow:hidden; box-shadow:0 8px 28px rgba(0,0,0,.55); }
+  .dm-gcov img { position:relative; width:100%; height:100%; object-fit:cover; border-radius:8px; box-shadow:0 8px 28px rgba(0,0,0,.55); display:block; max-width:none; }
   .dm-gdet { flex:1; min-width:0; padding:20px 24px 32px 6px; }
   .dm-gtitle { font-size:21px; font-weight:700; letter-spacing:-.01em; margin:0 0 10px; }
   .dm-chips { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:16px; }
@@ -228,8 +316,28 @@
   /* misc */
   .dm-empty { height:100%; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; color:var(--muted); font-size:14px; }
   @keyframes dm-spin { to { transform:rotate(360deg); } }
-  @media (max-width:640px) { .dm-side{width:150px;min-width:110px} .dm-grid{grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px} }
-  @media (max-width:480px) { .dm-layout{height:460px} .dm-side{display:none} .dm-gcov{display:none} .dm-gdet{padding:16px} }
+  /* A bar with a menu or back button, and the sidebar as a drawer: what the
+     app itself does on a phone. */
+  .dm-top, .dm-shade { display:none; }
+  @media (max-width:640px) {
+    .dm-layout { height:500px; flex-direction:column; }
+    .dm-top { display:flex; align-items:center; gap:4px; height:46px; padding:0 14px 0 4px; flex-shrink:0; background:var(--surface); border-bottom:1px solid var(--border); }
+    .dm-top button { width:42px; height:42px; display:flex; align-items:center; justify-content:center; background:none; border:0; color:var(--dim); cursor:pointer; padding:0; }
+    .dm-top b { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:14px; }
+    .dm-top span { font-size:12px; color:var(--muted); }
+    .dm-main { min-height:0; }
+    .dm-side { position:absolute; z-index:3; top:0; bottom:0; left:0; width:min(230px,78%); transform:translateX(-102%); visibility:hidden; transition:transform .2s, visibility .2s; }
+    .dm.menu .dm-side { transform:none; visibility:visible; box-shadow:0 0 50px #000; }
+    .dm.menu .dm-shade { display:block; position:absolute; z-index:2; inset:0; background:rgba(8,8,12,.65); }
+    .dm-ni, .dm-fi { padding-top:9px; padding-bottom:9px; }
+    .dm-search-wrap { height:38px; }
+    .dm-search-wrap input { font-size:16px; } /* smaller makes iPhones zoom in */
+    .dm-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; padding:10px; }
+    .dm-gcov { display:none; }
+    .dm-gdet { padding:16px; }
+    .dm-cstar { opacity:1; }
+  }
+  @media (prefers-reduced-motion: reduce) { .dm-side, .dm-page { transition:none; } }
 </style>
 </head>
 <body>
@@ -242,7 +350,7 @@
       <a class="opt" href="#screenshots">Screenshots</a>
       <a class="opt" href="#android">Android</a>
       <a href="#download">Download</a>
-      <a href="https://github.com/acosonic/arc-launcher">GitHub</a>
+      <a class="opt2" href="https://github.com/acosonic/arc-launcher">GitHub</a>
       <button id="music-btn" onclick="toggleMusic(this)" title="Play chiptune music" aria-label="Toggle music">♪</button>
     </nav>
   </div>
@@ -252,77 +360,89 @@
   <div class="hero">
     <canvas class="sky" aria-hidden="true"></canvas>
     <div class="wrap">
-      <svg class="logo" viewBox="0 0 512 512" role="img" aria-label="Arc Launcher icon: a rocket lifting off through the letter A">
-        <defs>
-          <linearGradient id="arch" x1="0.25" y1="0" x2="0.52" y2="1">
-            <stop stop-color="#ad80ff"/>
-            <stop offset=".48" stop-color="#774dff"/>
-            <stop offset="1" stop-color="#5930d7"/>
-          </linearGradient>
-          <linearGradient id="inner" x2="0" y2="1">
-            <stop stop-color="#4b22ad"/>
-            <stop offset=".54" stop-color="#311575"/>
-            <stop offset="1" stop-color="#773de9"/>
-          </linearGradient>
-          <linearGradient id="red" x2=".55" y2="1">
-            <stop stop-color="#ffaf47"/>
-            <stop offset=".46" stop-color="#ff5545"/>
-            <stop offset="1" stop-color="#f41a56"/>
-          </linearGradient>
-          <linearGradient id="porcelain" x2="1" y2=".3">
-            <stop stop-color="#ffffff"/>
-            <stop offset=".47" stop-color="#fffdf8"/>
-            <stop offset="1" stop-color="#d7e7ff"/>
-          </linearGradient>
-          <linearGradient id="glass" x1=".25" y1="0" x2=".7" y2="1">
-            <stop stop-color="#69fbff"/>
-            <stop offset=".5" stop-color="#1acfff"/>
-            <stop offset="1" stop-color="#2760ee"/>
-          </linearGradient>
-          <linearGradient id="flame" x2="0" y2="1">
-            <stop stop-color="#ffb000"/>
-            <stop offset=".55" stop-color="#ff7514"/>
-            <stop offset="1" stop-color="#ff3448"/>
-          </linearGradient>
-          <clipPath id="hull">
-            <path d="M250 101Q256 94 262 101C316 157 335 235 297 330Q295 335 290 335H222Q217 335 215 330C177 235 196 157 250 101Z"/>
-          </clipPath>
-          <clipPath id="fins">
-            <path d="M206 261C147 289 124 332 105 403Q102 415 112 406Q169 349 220 335H292Q343 349 400 406Q410 415 407 403C388 332 365 289 306 261Z"/>
-          </clipPath>
-        </defs>
-        <g id="letter-a">
-          <path fill="url(#arch)" d="M198 68C221 18 291 18 314 68L489 444C496 459 488 472 472 472H456L341 312H171L56 472H40C24 472 16 459 23 444Z"/>
-          <path fill="#fff" opacity=".28" d="M77 328L198 68C221 18 291 18 314 68L346 137L306 69C282 31 230 32 207 73Z"/>
-          <path fill="url(#inner)" d="M211 129Q256 38 301 129L472 472H396C377 472 369 466 361 448L313 336H199L151 448C143 466 135 472 116 472H40Z"/>
-        </g>
-        <g id="exhaust">
-          <path class="flame f1" fill="url(#flame)" d="M231 366C210 390 203 421 224 444L231 428Q234 456 256 483Q278 456 281 428L288 444C309 421 302 390 281 366Z"/>
-          <path class="flame f2" fill="#ffde28" d="M256 455Q216 402 256 370Q296 402 256 455Z"/>
-          <path class="flame f3" fill="#fff8bc" d="M256 422Q237 393 256 374Q275 393 256 422Z"/>
-          <path fill="#301763" d="M200 322H312L295 361Q292 368 284 368H228Q220 368 217 361Z"/>
-          <path fill="#ffbb17" d="M210 333H302L295 349H217Z"/>
-        </g>
-        <g clip-path="url(#fins)">
-          <path fill="url(#red)" d="M104 261H408V410H104Z"/>
-          <path fill="#8c073d" opacity=".28" d="M206 231H306L326 261Q325 312 302 350H210Q187 312 186 261Z"/>
-        </g>
-        <g clip-path="url(#hull)">
-          <path fill="url(#porcelain)" d="M180 92H332V340H180Z"/>
-          <path fill="#adc6ff" d="M275 110Q347 228 257 335H320V110Z"/>
-          <path fill="url(#red)" d="M190 173Q256 160 322 173V90H190Z"/>
-          <path fill="#fff" opacity=".48" d="M228 148Q235 130 249 119Q237 135 234 150Q227 156 228 148Z"/>
-        </g>
-        <g id="porthole">
-          <circle cx="256" cy="235" r="44" fill="#c3d8ff"/>
-          <circle cx="256" cy="231" r="42" fill="#301763"/>
-          <circle cx="256" cy="231" r="32" fill="url(#glass)"/>
-          <path fill="#fff" opacity=".22" d="M225 239A32 32 0 0 1 287 223Q263 243 225 239Z"/>
-          <path fill="none" stroke="white" stroke-width="9" stroke-linecap="round" d="M237 226Q240 216 250 213"/>
-          <circle cx="273" cy="246" r="4" fill="#a3fdff"/>
-        </g>
-      </svg>
-      <h1>All your games.<br><em>One small launcher.</em></h1>
+      <label class="launch-pad">
+        <span class="launch-hint">
+          Type
+          <span class="launch-key">
+            <span aria-hidden="true">launch</span>
+            <input id="launch-code" aria-label="Type launch to fly the rocket" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="6">
+          </span>
+          to fly
+        </span>
+        <svg class="logo" viewBox="0 0 512 512" role="img" aria-label="Arc Launcher icon: a rocket lifting off through the letter A">
+          <defs>
+            <linearGradient id="arch" x1="0.25" y1="0" x2="0.52" y2="1">
+              <stop stop-color="#ad80ff"/>
+              <stop offset=".48" stop-color="#774dff"/>
+              <stop offset="1" stop-color="#5930d7"/>
+            </linearGradient>
+            <linearGradient id="inner" x2="0" y2="1">
+              <stop stop-color="#4b22ad"/>
+              <stop offset=".54" stop-color="#311575"/>
+              <stop offset="1" stop-color="#773de9"/>
+            </linearGradient>
+            <linearGradient id="red" x2=".55" y2="1">
+              <stop stop-color="#ffaf47"/>
+              <stop offset=".46" stop-color="#ff5545"/>
+              <stop offset="1" stop-color="#f41a56"/>
+            </linearGradient>
+            <linearGradient id="porcelain" x2="1" y2=".3">
+              <stop stop-color="#ffffff"/>
+              <stop offset=".47" stop-color="#fffdf8"/>
+              <stop offset="1" stop-color="#d7e7ff"/>
+            </linearGradient>
+            <linearGradient id="glass" x1=".25" y1="0" x2=".7" y2="1">
+              <stop stop-color="#69fbff"/>
+              <stop offset=".5" stop-color="#1acfff"/>
+              <stop offset="1" stop-color="#2760ee"/>
+            </linearGradient>
+            <linearGradient id="flame" x2="0" y2="1">
+              <stop stop-color="#ffb000"/>
+              <stop offset=".55" stop-color="#ff7514"/>
+              <stop offset="1" stop-color="#ff3448"/>
+            </linearGradient>
+            <clipPath id="hull">
+              <path d="M250 101Q256 94 262 101C316 157 335 235 297 330Q295 335 290 335H222Q217 335 215 330C177 235 196 157 250 101Z"/>
+            </clipPath>
+            <clipPath id="fins">
+              <path d="M206 261C147 289 124 332 105 403Q102 415 112 406Q169 349 220 335H292Q343 349 400 406Q410 415 407 403C388 332 365 289 306 261Z"/>
+            </clipPath>
+          </defs>
+          <g id="letter-a">
+            <path fill="url(#arch)" d="M198 68C221 18 291 18 314 68L489 444C496 459 488 472 472 472H456L341 312H171L56 472H40C24 472 16 459 23 444Z"/>
+            <path fill="#fff" opacity=".28" d="M77 328L198 68C221 18 291 18 314 68L346 137L306 69C282 31 230 32 207 73Z"/>
+            <path fill="url(#inner)" d="M211 129Q256 38 301 129L472 472H396C377 472 369 466 361 448L313 336H199L151 448C143 466 135 472 116 472H40Z"/>
+          </g>
+          <g id="rocket">
+            <g id="exhaust">
+              <path class="flame f1" fill="url(#flame)" d="M231 366C210 390 203 421 224 444L231 428Q234 456 256 483Q278 456 281 428L288 444C309 421 302 390 281 366Z"/>
+              <path class="flame f2" fill="#ffde28" d="M256 455Q216 402 256 370Q296 402 256 455Z"/>
+              <path class="flame f3" fill="#fff8bc" d="M256 422Q237 393 256 374Q275 393 256 422Z"/>
+              <path fill="#301763" d="M200 322H312L295 361Q292 368 284 368H228Q220 368 217 361Z"/>
+              <path fill="#ffbb17" d="M210 333H302L295 349H217Z"/>
+            </g>
+            <g clip-path="url(#fins)">
+              <path fill="url(#red)" d="M104 261H408V410H104Z"/>
+              <path fill="#8c073d" opacity=".28" d="M206 231H306L326 261Q325 312 302 350H210Q187 312 186 261Z"/>
+            </g>
+            <g clip-path="url(#hull)">
+              <path fill="url(#porcelain)" d="M180 92H332V340H180Z"/>
+              <path fill="#adc6ff" d="M275 110Q347 228 257 335H320V110Z"/>
+              <path fill="url(#red)" d="M190 173Q256 160 322 173V90H190Z"/>
+              <path fill="#fff" opacity=".48" d="M228 148Q235 130 249 119Q237 135 234 150Q227 156 228 148Z"/>
+            </g>
+            <g id="porthole">
+              <circle cx="256" cy="235" r="44" fill="#c3d8ff"/>
+              <circle cx="256" cy="231" r="42" fill="#301763"/>
+              <circle cx="256" cy="231" r="32" fill="url(#glass)"/>
+              <path fill="#fff" opacity=".22" d="M225 239A32 32 0 0 1 287 223Q263 243 225 239Z"/>
+              <path fill="none" stroke="white" stroke-width="9" stroke-linecap="round" d="M237 226Q240 216 250 213"/>
+              <circle cx="273" cy="246" r="4" fill="#a3fdff"/>
+            </g>
+          </g>
+        </svg>
+      </label>
+      <h1><span>All your games.</span><br><em>One small launcher.</em></h1>
       <p class="lead">A fast, minimal launcher for your PC games, ROMs, emulators and Android games. About 10&nbsp;MB, no Electron, no account.</p>
       <div class="cta">
         <a class="btn primary" id="main-download" href="https://github.com/acosonic/arc-launcher/releases/latest">⬇ Download</a>
@@ -337,6 +457,12 @@
           <span class="dm-badge">try it</span>
         </div>
         <div class="dm-layout">
+          <div class="dm-top">
+            <button type="button" id="dm-menu" aria-label="Menu"></button>
+            <b id="dm-where">Library</b>
+            <span id="dm-count"></span>
+          </div>
+          <div class="dm-shade" id="dm-shade"></div>
           <aside class="dm-side">
             <div class="dm-brand">
               <svg width="22" height="22" viewBox="0 0 512 512" aria-hidden="true">
@@ -455,6 +581,30 @@
   </div>
 </footer>
 
+<div id="flight" hidden>
+  <canvas aria-hidden="true"></canvas>
+  <svg id="ship" viewBox="0 0 512 512" aria-hidden="true"></svg>
+  <div class="flight-panel">
+    <span class="piloting"><span class="flight-keys"><kbd>WASD</kbd> · <kbd>← ↑ ↓ →</kbd> · </span>Drag the rocket</span>
+    <span class="on-loss" role="status">Flight over</span>
+    <span class="flight-stats">
+      <span id="lives" aria-label="3 lives">♥♥♥</span>
+      <span id="flight-score">0 pts</span>
+    </span>
+    <button id="effects" type="button" aria-label="Sound effects" aria-pressed="true" title="Mute sound effects">
+      <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M3 9h4l5-4v14l-5-4H3Z"/>
+        <path class="audible" d="M16 9q3 3 0 6m3-9q6 6 0 12"/>
+        <path class="muted" d="m16 10 5 5m0-5-5 5"/>
+      </svg>
+    </button>
+    <button id="fire" type="button" aria-keyshortcuts="Space">Fire <kbd class="flight-keys">Space</kbd></button>
+    <button id="bomb" type="button" aria-keyshortcuts="B" title="Clear asteroids and blast nearby objects">Bomb <kbd class="flight-keys">B</kbd></button>
+    <button id="retry" class="on-loss" type="button" aria-keyshortcuts="R">Retry <kbd class="flight-keys">R</kbd></button>
+    <button id="land" type="button">Land <kbd class="flight-keys">Esc</kbd></button>
+  </div>
+</div>
+<script src="flight.js?v=3" defer></script>
 <script>
   // The sky behind the hero. The rocket flies up, so the stars fall past
   // it: far ones slowly, near ones faster. Two planets drift by and now and
@@ -484,22 +634,134 @@
       }
     }
 
-    function planet(x, y, r, light, dark, ring) {
-      var g = ctx.createRadialGradient(x - r * .4, y - r * .45, r * .1, x, y, r);
-      g.addColorStop(0, light); g.addColorStop(1, dark);
-      if (ring) {
-        ctx.save(); ctx.translate(x, y); ctx.rotate(-.42); ctx.scale(1, .3);
-        ctx.strokeStyle = 'rgba(210,190,255,.42)'; ctx.lineWidth = r * .22;
-        ctx.beginPath(); ctx.arc(0, 0, r * 1.75, 0, Math.PI); ctx.stroke();   // behind
+    var tau = Math.PI * 2;
+    function disk(x, y, radius, fill) {
+      ctx.beginPath(); ctx.arc(x, y, radius, 0, tau);
+      ctx.fillStyle = fill; ctx.fill();
+    }
+
+    // The ring is in the equatorial plane. Draw the far half before the
+    // opaque globe and the near half afterwards, with gaps between bands.
+    function rings(front) {
+      ctx.save();
+      ctx.scale(1, .27);
+      ctx.lineCap = 'butt';
+      ctx.globalAlpha = front ? 1 : .72;
+      var dust = ctx.createLinearGradient(-1.9, 0, 1.9, 0);
+      dust.addColorStop(0, '#ffc3a5'); dust.addColorStop(.27, '#fff4db');
+      dust.addColorStop(.62, '#e5c8ff'); dust.addColorStop(1, '#9387ff');
+      function band(radius, width, color) {
+        ctx.strokeStyle = color; ctx.lineWidth = width;
+        ctx.beginPath(); ctx.arc(0, 0, radius, front ? 0 : Math.PI, front ? Math.PI : tau); ctx.stroke();
+      }
+      band(1.38, .19, '#bb9fea88');
+      band(1.59, .21, dust);
+      band(1.76, .055, dust);
+      band(1.86, .025, '#ffe1bfbe');
+      ctx.restore();
+    }
+
+    // Latitude bands bow towards the viewer. Move the eddies along them
+    // while the light stays on the same side of the globe.
+    function clouds() {
+      function belt(y, depth, color) {
+        var wave = .055 * Math.sin(t * .72 + y * 7);
+        ctx.beginPath(); ctx.moveTo(-1, y);
+        ctx.bezierCurveTo(-.52, y + .3 + wave, .26, y + .24 - wave, 1, y);
+        ctx.bezierCurveTo(.6, y + .24 + depth, -.43, y + .3 + depth, -1, y + depth * .35);
+        ctx.fillStyle = color; ctx.fill();
+      }
+      belt(-.94, .23, '#9aeaff');
+      belt(-.72, .055, '#ffecf7');
+      belt(-.62, .22, '#8a68ee');
+      belt(-.46, .07, '#c4a1ff');
+      belt(-.28, .15, '#f8a7cf');
+      belt(-.16, .045, '#ffe1ac');
+      belt(-.04, .27, '#7951d2');
+      belt(.22, .11, '#8e85ff');
+      belt(.39, .18, '#e988c5');
+      belt(.54, .045, '#fff0d2');
+      belt(.68, .2, '#8061d7');
+
+      // A pair of storms on opposite sides rotates through the pink band.
+      var phase = (t * .37 + 1.23) % Math.PI - Math.PI / 2;
+      var x = Math.sin(phase);
+      ctx.save();
+      ctx.translate(x, .01 - .24 * x * x);
+      ctx.rotate(-.44 * x);
+      ctx.scale(.24 * Math.cos(phase), .076);
+      disk(0, 0, 1, '#ffdbba');
+      disk(.04, -.05, .72, '#eb72ac');
+      disk(-.18, .1, .38, '#ffb8ae');
+      ctx.restore();
+    }
+
+    // Project surface details from longitude, hiding the far hemisphere
+    // and narrowing each crater as it approaches the limb.
+    function craters() {
+      function crater(lon, y, radius) {
+        var angle = lon + t * .38;
+        var facing = Math.cos(angle);
+        if (facing <= 0) return;
+        ctx.save();
+        ctx.translate(Math.sin(angle) * Math.sqrt(1 - y * y), y);
+        ctx.scale(facing, 1);
+        disk(0, .035, radius, '#ffce89');
+        disk(0, 0, radius, '#bc4734');
+        disk(.02, .03, radius * .77, '#e66339');
         ctx.restore();
       }
-      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.fill();
-      if (ring) {
-        ctx.save(); ctx.translate(x, y); ctx.rotate(-.42); ctx.scale(1, .3);
-        ctx.strokeStyle = 'rgba(210,190,255,.55)'; ctx.lineWidth = r * .22;
-        ctx.beginPath(); ctx.arc(0, 0, r * 1.75, Math.PI, 6.2832); ctx.stroke(); // in front
-        ctx.restore();
+      for (var i = 0; i < 3; i++) {
+        var a = i * tau / 3;
+        crater(a - .55, -.25, .20); crater(a - .12, -.51, .08);
+        crater(a + .3, .26, .14); crater(a - .35, .6, .09);
       }
+    }
+
+    function moon(front) {
+      // Project a circular orbit into the plane of the rings.
+      var phase = t * .62 + 2.85;
+      var depth = Math.sin(phase);
+      if (front !== (depth > 0)) return;
+      var x = 2.1 * Math.cos(phase), y = .57 * depth;
+      var light = ctx.createRadialGradient(x - .025, y - .035, 0, x, y, .085);
+      light.addColorStop(0, '#fff6e4');
+      light.addColorStop(.55, '#ddd4ff');
+      light.addColorStop(1, '#6551ae');
+      disk(x, y, .085, light);
+    }
+
+    function planet(x, y, r, giant) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(r, r);
+      ctx.rotate(giant ? -.39 + .065 * Math.sin(t * .32) : .28);
+      var glow = ctx.createRadialGradient(0, 0, .93, 0, 0, 1.65);
+      glow.addColorStop(0, giant ? '#8166ff66' : '#ff742c55');
+      glow.addColorStop(1, 'transparent');
+      disk(0, 0, 1.65, glow);
+      if (giant) { rings(false); moon(false); }
+
+      ctx.save();
+      disk(0, 0, 1, giant ? '#aa94ff' : '#ff904b');
+      ctx.clip();
+      if (giant) clouds(); else craters();
+      var shade = ctx.createRadialGradient(-.46, -.62, .02, -.44, -.44, 1.51);
+      shade.addColorStop(0, giant ? '#edfaffbb' : '#ffe8a4e6');
+      shade.addColorStop(.42, 'transparent');
+      shade.addColorStop(.68, giant ? '#28166177' : '#9e252980');
+      shade.addColorStop(.86, giant ? '#160e48f2' : '#541b3eee');
+      shade.addColorStop(1, giant ? '#362284' : '#983155');
+      ctx.fillStyle = shade; ctx.fillRect(-1, -1, 2, 2);
+      var rim = ctx.createRadialGradient(0, 0, .87, 0, 0, 1);
+      rim.addColorStop(0, 'transparent');
+      rim.addColorStop(.82, giant ? '#a9caff44' : '#ffc78544');
+      rim.addColorStop(1, giant ? '#defaffba' : '#ffdc97bf');
+      ctx.fillStyle = rim; ctx.fillRect(-1, -1, 2, 2);
+      ctx.restore();
+
+      if (giant) { rings(true); moon(true); }
+      ctx.restore();
     }
 
     function draw() {
@@ -520,14 +782,14 @@
       }
       ctx.globalAlpha = 1;
 
-      // Planets: a ringed one on the right, a small warm one on the left.
-      if (w > 620) {
-        var bob = Math.sin(t * .25) * 8;
-        ctx.globalAlpha = .85;
-        planet(w * .86 + Math.sin(t * .11) * 10, 150 + bob, Math.min(54, w * .045), '#b9a8ff', '#2a1b6e', true);
-        planet(w * .1 + Math.cos(t * .14) * 8, 300 - bob, Math.min(22, w * .02), '#ffb38a', '#7a2a1c', false);
-        ctx.globalAlpha = 1;
-      }
+      // Keep each orbit clear of the central logo and headline on phones.
+      var radius = Math.min(68, w * .055);
+      var orbit = t * .38;
+      planet(w * .84 + radius * .48 * Math.sin(orbit),
+        Math.min(145, 62 + w * .07) + radius * .45 * Math.cos(orbit), radius, true);
+      planet(w * .103 + Math.min(46, w * .03) * Math.sin(t * .51 + .4),
+        Math.min(267, w * .25 + 15) + Math.min(52, w * .065) * Math.cos(t * .51 + .4),
+        Math.min(30, w * .034), false);
 
       // Meteors: a bright head with a tail that fades behind it.
       for (var m = meteors.length - 1; m >= 0; m--) {
@@ -730,6 +992,60 @@
     }
   };
 
+  // Reuse the chiptune synth, but pausing the song must not silence the game.
+  window.createFlightSounds = function () {
+    var Ctor = window.AudioContext || window.webkitAudioContext;
+    if (!Ctor) return null;
+    var ctx = new Ctor();
+    var s = new Synth(ctx, ctx.destination);
+    s.out.gain.value = .24;
+    return {
+      resume: function () { if (ctx.state === 'suspended') ctx.resume().catch(function () {}); },
+      close: function () { ctx.close().catch(function () {}); },
+      play: function (name) {
+        var t = ctx.currentTime;
+        function sweep(from, to, duration, volume, wave) {
+          var osc = s.tone(wave || 'triangle', from, t, duration, volume);
+          osc.frequency.exponentialRampToValueAtTime(to, t + duration);
+        }
+        switch (name) {
+          case 'launch':
+            s.hit(t, .36, .34, 950, 'lowpass');
+            sweep(130, 660, .32, .19);
+            break;
+          case 'shot':
+            sweep(1350, 270, .095, .13, 'sine');
+            break;
+          case 'hit':
+            s.hit(t, .09, .24, 2400, 'bandpass');
+            sweep(495, 990, .075, .13);
+            break;
+          case 'rock':
+            s.hit(t, .26, .48, 1800, 'lowpass');
+            sweep(290, 68, .18, .26);
+            break;
+          case 'charge':
+            sweep(180, 1050, .28, .14);
+            break;
+          case 'boom':
+            s.kick(t);
+            s.hit(t, .48, .85, 1350, 'lowpass');
+            sweep(120, 36, .46, .25, 'sine');
+            break;
+          case 'damage':
+            sweep(250, 78, .22, .14, 'sawtooth');
+            break;
+          case 'lost':
+            s.hit(t, .4, .5, 1200, 'lowpass');
+            [440, 330, 262, 110].forEach(function (hz, i) {
+              s.tone('triangle', hz, t + i * .14, i === 3 ? .36 : .13, .34);
+            });
+            break;
+        }
+      }
+    };
+  };
+
   // ── Player ───────────────────────────────────────────────────────────────
   function Player(ctx, dest) { this.ctx = ctx; this.synth = new Synth(ctx, dest); this.timer = null; this.next = 0; this.idx = 0; }
   Player.prototype.start = function () {
@@ -798,7 +1114,11 @@
   function artUrl(id)    { return 'https://cdn.cloudflare.steamstatic.com/steam/apps/' + id + '/header.jpg'; }
   function posterUrl(id) { return 'https://cdn.cloudflare.steamstatic.com/steam/apps/' + id + '/library_600x900.jpg'; }
   function bgUrl(id)     { return 'https://cdn.cloudflare.steamstatic.com/steam/apps/' + id + '/library_hero.jpg'; }
-  function fbg(id)       { var h=(id*47)%360; return 'linear-gradient(135deg,hsl('+h+',40%,14%),hsl('+((h+55)%360)+',55%,9%))'; }
+  function fbg(id)       { var h=(id*47)%360; return 'linear-gradient(135deg,hsl('+h+',55%,42%),hsl('+((h+55)%360)+',60%,20%))'; }
+  function initials(name){ return name.split(/[^A-Za-z0-9]+/).filter(Boolean).slice(0,2).map(function(w){return w[0];}).join('').toUpperCase(); }
+  // The pictures come from Steam, which some networks block: each lies over a
+  // drawn one and is taken away if it does not load.
+  function drawn(game)   { var d=document.createElement('div'); d.className='dm-art'; d.style.background=fbg(game.id); d.textContent=initials(game.name); d.setAttribute('aria-hidden','true'); return d; }
   function sc(s)         { return s>=80?'g':s>=65?'y':'r'; }
   function starSvg(on)   { return '<svg width="12" height="12" viewBox="0 0 24 24" fill="'+(on?'currentColor':'none')+'" stroke="currentColor" stroke-width="2"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>'; }
 
@@ -830,6 +1150,7 @@
     fav:  iconSvg('<path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>'),
     scan: iconSvg('<circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>'),
     cog:  iconSvg('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>'),
+    menu: iconSvg('<path d="M3 6h18M3 12h18M3 18h18"/>'),
     back: iconSvg('<path d="M15 18l-6-6 6-6"/>'),
     down: iconSvg('<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>'),
     play: iconSvg('<polygon points="5 3 19 12 5 21 5 3" fill="currentColor"/>'),
@@ -837,7 +1158,22 @@
     del:  iconSvg('<polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/>')
   };
 
+  // The bar shown on narrow screens.
+  var dm=document.getElementById('dm'), menuBtn=document.getElementById('dm-menu');
+  function menu(on){ dm.classList.toggle('menu',on); menuBtn.setAttribute('aria-expanded',on); }
+  function buildTop(){
+    menuBtn.innerHTML=openG?icons.back:icons.menu;
+    menuBtn.setAttribute('aria-label',openG?'Back':'Menu');
+    document.getElementById('dm-where').textContent=openG?openG.name:(gf||{library:'Library',fav:'Favorites',scan:'Scan',settings:'Settings'}[view]);
+    document.getElementById('dm-count').textContent=openG?'':filtered().length;
+  }
+  menuBtn.addEventListener('click',function(){ if(openG) closeGame(); else menu(true); });
+  document.getElementById('dm-shade').addEventListener('click',function(){ menu(false); });
+  dm.addEventListener('keydown',function(e){ if(e.key==='Escape') menu(false); });
+  qEl.addEventListener('keydown',function(e){ if(e.key==='Enter') menu(false); });
+
   function buildSide(){
+    buildTop();
     sidenav.innerHTML='';
     function ni(icon,label,key,cnt){
       var b=document.createElement('button');
@@ -876,9 +1212,9 @@
   sidenav.addEventListener('click',function(e){
     if(e.target.closest('[data-action="back"]')){ closeGame(); return; }
     var nb=e.target.closest('[data-nav]');
-    if(nb){ view=nb.dataset.nav; gf=''; buildSide(); renderGrid(); return; }
+    if(nb){ menu(false); view=nb.dataset.nav; gf=''; buildSide(); renderGrid(); return; }
     var gb=e.target.closest('[data-genre]');
-    if(gb){ gf=gb.dataset.genre; buildSide(); renderGrid(); }
+    if(gb){ menu(false); gf=gb.dataset.genre; buildSide(); renderGrid(); }
   });
 
   function renderGrid(){
@@ -891,14 +1227,15 @@
       var card=document.createElement('div'); card.className='dm-card'; card.tabIndex=0;
       var art=document.createElement('div'); art.className='dm-card-art';
       var img=document.createElement('img'); img.src=artUrl(game.appid); img.alt=game.name; img.loading='lazy';
-      img.onerror=function(){this.style.display='none'; art.style.background=fbg(game.id);};
+      img.onerror=function(){this.remove();};
+      art.appendChild(drawn(game)); art.appendChild(img);
       if(game.score){
         var sb=document.createElement('div'); sb.className='dm-score '+sc(game.score); sb.textContent=game.score; art.appendChild(sb);
       }
       var star=document.createElement('button'); star.className='dm-cstar'+(favs[game.id]?' on':'');
       star.innerHTML=starSvg(!!favs[game.id]); star.setAttribute('aria-label','Favorite');
       star.addEventListener('click',function(e){e.stopPropagation(); favs[game.id]=!favs[game.id]; renderGrid(); buildSide();});
-      art.appendChild(img); art.appendChild(star);
+      art.appendChild(star);
       var txt=document.createElement('div'); txt.className='dm-card-txt';
       var nm=document.createElement('div'); nm.className='dm-card-name'; nm.textContent=game.name;
       var yr=document.createElement('div'); yr.className='dm-card-year'; yr.textContent=game.year;
@@ -914,14 +1251,14 @@
     openG=game; page.innerHTML='';
     // Blurred background
     var pbg=document.createElement('div'); pbg.className='dm-pbg';
-    pbg.style.backgroundImage='url('+bgUrl(game.appid)+')'; page.appendChild(pbg);
+    pbg.style.backgroundImage='url('+bgUrl(game.appid)+'),'+fbg(game.id); page.appendChild(pbg);
     var scroll=document.createElement('div'); scroll.className='dm-gscroll';
     var body=document.createElement('div'); body.className='dm-gbody';
     // Cover column
     var cov=document.createElement('div'); cov.className='dm-gcov';
     var ci=document.createElement('img'); ci.src=posterUrl(game.appid); ci.alt=game.name; ci.loading='lazy';
-    ci.onerror=function(){this.style.display='none'; cov.style.background=fbg(game.id); cov.style.minHeight='200px'; cov.style.borderRadius='8px';};
-    cov.appendChild(ci);
+    ci.onerror=function(){this.remove();};
+    var cart=document.createElement('div'); cart.className='dm-gart'; cart.appendChild(drawn(game)); cart.appendChild(ci); cov.appendChild(cart);
     // Details
     var det=document.createElement('div'); det.className='dm-gdet';
     var title=document.createElement('h3'); title.className='dm-gtitle'; title.textContent=game.name;
@@ -956,7 +1293,8 @@
     if(game.shots&&game.shots.length){
       game.shots.forEach(function(url){
         var sw=document.createElement('div'); sw.className='dm-shot';
-        var si=document.createElement('img'); si.src=url; si.alt=''; si.loading='lazy';
+        var si=document.createElement('img'); si.src=url; si.alt=''; si.loading='lazy'; si.width=600; si.height=338;
+        si.onerror=function(){ sw.remove(); if(!strip.children.length){ shd.remove(); strip.remove(); } };
         sw.appendChild(si); strip.appendChild(sw);
       });
     }

@@ -6,7 +6,7 @@ const game = (over: Partial<Game>): Game => ({
   id: over.name ?? 'x', name: 'x', executable_path: '', cover_url: null, background_url: null, screenshots: [],
   description: null, genres: [], release_year: null, metacritic: null, youtube_video_id: null,
   youtube_search_query: null, platform: null, kind: 'native', emu_platform: null, launch_args: null,
-  favorite: false, folder: null, tags: [], added_at: 0, last_played: null, ...over,
+  favorite: false, folder: null, tags: [], added_at: 0, last_played: null, play_count: 0, ...over,
 })
 
 const games = [

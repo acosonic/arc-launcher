@@ -154,14 +154,16 @@ pub async fn add_game(app: AppHandle, path: String) -> GameResult {
 pub struct LaunchResult {
     pub started: bool,
     pub message: Option<String>,
+    /// The game with its new play count, when it was started.
+    pub game: Option<Game>,
 }
 
 impl LaunchResult {
-    fn ok() -> Self {
-        LaunchResult { started: true, message: None }
+    fn ok(game: Game) -> Self {
+        LaunchResult { started: true, message: None, game: Some(game) }
     }
     fn failed(message: impl Into<String>) -> Self {
-        LaunchResult { started: false, message: Some(message.into()) }
+        LaunchResult { started: false, message: Some(message.into()), game: None }
     }
 }
 
@@ -217,7 +219,7 @@ mod emulator_tests {
             youtube_search_query: None, platform: None, kind: "emulator".into(),
             emu_platform: Some("Nintendo Switch".into()), icon: None,
             launch_args: Some("--fullscreen".into()), favorite: false, folder: None,
-            tags: Vec::new(), added_at: 0, last_played: None,
+            tags: Vec::new(), added_at: 0, last_played: None, play_count: 0,
         };
         assert!(run_in_emulator(&emulator, "/roms/Mario Kart 8.nsp", ""));
 
@@ -268,9 +270,9 @@ pub async fn launch_game(app: AppHandle, id: String) -> LaunchResult {
         return LaunchResult::failed(format!("Could not start {}.", game.name));
     }
 
-    game.last_played = Some(now_ms());
-    store::save_game(&app, game);
-    LaunchResult::ok()
+    game.played(now_ms());
+    store::save_game(&app, game.clone());
+    LaunchResult::ok(game)
 }
 
 #[tauri::command]
@@ -293,6 +295,7 @@ pub async fn refetch_metadata(app: AppHandle, id: String) -> GameResult {
         id: game.id,
         added_at: game.added_at,
         last_played: game.last_played,
+        play_count: game.play_count,
         launch_args: game.launch_args,
         favorite: game.favorite,
         folder: game.folder,
@@ -573,6 +576,7 @@ pub async fn refresh_installed_apps(app: AppHandle) -> usize {
                     id: game.id,
                     added_at: game.added_at,
                     last_played: game.last_played,
+                    play_count: game.play_count,
                     launch_args: game.launch_args,
                     favorite: game.favorite,
                     folder: game.folder,

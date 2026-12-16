@@ -149,7 +149,7 @@ There is no `{php}` and no way to run code from a template.
 
 | Template        | Variables |
 |-----------------|-----------|
-| `sidebar.tpl`   | `$view` (`library`, `scan`, `settings`), `$game_count`, `$has_back`, `$genres`, `$platforms`, `$folders`, `$tags` (lists of names), `$genre`, `$platform`, `$folder` (the active filter, or empty), `$active_tags` (list of selected tags), `$favorites_only`, `$favorite_count` |
+| `sidebar.tpl`   | `$view` (`library`, `plays`, `scan`, `settings`), `$game_count`, `$has_back`, `$genres`, `$platforms`, `$folders`, `$tags` (lists of names), `$genre`, `$platform`, `$folder` (the active filter, or empty), `$active_tags` (list of selected tags), `$favorites_only`, `$favorite_count` |
 | `library.tpl`   | `$games` (after search and filters), `$count` (how many of those), `$total` (games in the library) |
 | `game-card.tpl` | `$game` |
 | `game-page.tpl` | `$game`, `$refetching` (true while metadata is downloading) |
@@ -159,7 +159,7 @@ A `$game` has: `id`, `name`, `executable_path`, `cover_url`, `background_url`,
 `metacritic`, `platform`, `kind` (`native`, `rom`, `emulator`), `is_rom`,
 `is_emulator`, `emu_platform`, `launch_args`, `favorite`, `folder`, `tags`
 (list), `added_at`, `last_played`
-(timestamps for `date_format`), `youtube_video_id`, `youtube_url`, `initials`
+(timestamps for `date_format`), `play_count`, `youtube_video_id`, `youtube_url`, `initials`
 and `gradient` (the letters and CSS background of the placeholder art).
 Values that are not known are empty.
 

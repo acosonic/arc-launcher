@@ -30,10 +30,12 @@
 - **🕹️ Emulator & platform detection** — ROMs and disc images are tagged with their system (SNES, Nintendo 64, PlayStation, PS2, GameCube, Dreamcast, …) by extension, folder name or disc header, with a sidebar filter. Emulators (PCSX2, Dolphin, RetroArch, …) are recognised too.
 - **🖼️ Rich metadata** — cover art, background, screenshots, description, genres and Metacritic from **RAWG**, with **TheGamesDB** as a fallback (great for retro titles).
 - **🎨 Generic cover art** — games without an image get a clean, deterministic placeholder (colour from the title + gamepad watermark) instead of a blank box.
+- **🖼️ Picture gallery** — open a game's screenshots large and step through them with the arrows on screen, the arrow keys, a swipe or a controller.
 - **🧲 Drag & drop** — drop an `.exe`, `.lnk`, `.AppImage` or a ROM anywhere on the window to add it.
 - **🐧 Linux apps** — installed games are picked up from `.desktop` entries (apt, Flatpak, Snap).
 - **⚙️ Advanced launch options** — add custom launch arguments per game (e.g. `--fullscreen`), with a live command preview.
 - **⭐ Favorites, folders and tags** — star the games you play, put a game in a folder, and give it your own tags (co-op, finished, kids…). Filter by any of them in the sidebar; tags combine.
+- **📊 Most played** — counts how many times you started each game, with a ranked list. The counts stay on your device.
 - **🔍 Search** — finds games by name, genre, tag, folder, system or year, several words at once (`rpg snes`). `Ctrl+F` or `/` jumps to the box.
 - **🎮 Controller and keyboard navigation** — browse with the arrow keys or a gamepad: D-pad or stick to move, A to open, B to go back, X to favorite, Start to play, LB / RB to switch sections. The launcher ignores the controller while a game has the focus.
 - **📱 Android** — the same library on a phone or tablet: finds the games installed on the device, starts them, and takes pictures and descriptions from their Google Play pages. See [docs/ANDROID.md](docs/ANDROID.md).

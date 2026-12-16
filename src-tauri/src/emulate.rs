@@ -118,6 +118,7 @@ mod tests {
             tags: Vec::new(),
             added_at: 0,
             last_played: None,
+            play_count: 0,
         }
     }
 

@@ -399,6 +399,7 @@ pub async fn build_app_game(package: &str, label: &str, icon: Option<String>, ke
         tags: Vec::new(),
         added_at: now,
         last_played: None,
+        play_count: 0,
     }
 }
 
@@ -443,6 +444,7 @@ pub async fn build_game(path: String, keys: &ApiKeys) -> Game {
         tags: Vec::new(),
         added_at: now,
         last_played: None,
+        play_count: 0,
     }
 }
 
