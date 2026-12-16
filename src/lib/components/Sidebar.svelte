@@ -6,7 +6,7 @@
   import { musicOn } from '../chip/music'
   import TemplateView from './TemplateView.svelte'
   import { component, type TemplateAction } from '../tpl/view'
-  export let view: 'library' | 'scan' | 'settings' | 'about'
+  export let view: 'library' | 'plays' | 'scan' | 'settings' | 'about'
   export let search: string
   export let genres: string[]
   export let genreFilter: string
@@ -93,6 +93,11 @@
       </svg>
       Favorites
       <span class="ml-auto text-xs text-muted">{favoriteCount}</span>
+    </button>
+    <button data-ui="nav-item" data-active={view === 'plays'} on:click={() => emit('view', 'plays')}
+      class="flex items-center gap-2.5 px-3 py-2 rounded-md text-sm transition-colors w-full text-left {view === 'plays' ? 'bg-accent/20 text-accent' : 'text-dim hover:text-bright hover:bg-border'}">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 20v-7M12 20V4M19 20v-11"/></svg>
+      Most played
     </button>
     <button data-ui="nav-item" data-active={view === 'scan'} on:click={() => emit('view', 'scan')}
       class="flex items-center gap-2.5 px-3 py-2 rounded-md text-sm transition-colors w-full text-left {view === 'scan' ? 'bg-accent/20 text-accent' : 'text-dim hover:text-bright hover:bg-border'}">

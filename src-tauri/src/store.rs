@@ -43,6 +43,18 @@ pub struct Game {
     pub tags: Vec<String>,
     pub added_at: i64,
     pub last_played: Option<i64>,
+    /// How many times Play started this game. Zero in a library saved before
+    /// this was counted: earlier plays are not known.
+    #[serde(default)]
+    pub play_count: u32,
+}
+
+impl Game {
+    /// Notes that Play started this game at `now` (milliseconds).
+    pub fn played(&mut self, now: i64) {
+        self.last_played = Some(now);
+        self.play_count = self.play_count.saturating_add(1);
+    }
 }
 
 fn default_kind() -> String {
@@ -130,4 +142,24 @@ pub fn set_theme(app: &tauri::AppHandle, theme: Option<String>) {
     let mut data = read(app);
     data.theme = theme;
     write(app, &data);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A library saved before plays were counted still loads, and counts from zero.
+    #[test]
+    fn counts_plays_from_zero_in_an_older_library() {
+        let old = r#"{"id":"1","name":"X","executable_path":"/x","cover_url":null,"background_url":null,
+            "screenshots":[],"description":null,"genres":[],"release_year":null,"metacritic":null,
+            "youtube_video_id":null,"youtube_search_query":null,"platform":null,"added_at":1,"last_played":5}"#;
+        let mut game: Game = serde_json::from_str(old).unwrap();
+        assert_eq!((game.play_count, game.last_played), (0, Some(5)));
+        game.played(10);
+        game.played(20);
+        assert_eq!((game.play_count, game.last_played), (2, Some(20)));
+        let again: Game = serde_json::from_str(&serde_json::to_string(&game).unwrap()).unwrap();
+        assert_eq!(again.play_count, 2);
+    }
 }

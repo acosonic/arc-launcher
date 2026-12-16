@@ -85,6 +85,12 @@ starts them. The Android project itself
 (`src-tauri/gen/android`) is not in the repository; the workflow generates
 it with `tauri android init`.
 
+**Launcher icon.** The Android build uses [Orbita](../design/android/03-orbita.svg).
+The [six designs](../design/android/) keep the rocket and background in
+separate SVG groups. Compare the [rounded](../design/android/pregled.png)
+and [circular](../design/android/krug.png) previews. The workflow copies
+the packaged layers from [android-adaptive](../src-tauri/icons/android-adaptive/).
+
 **Build.** `.github/workflows/android-build.yml` builds the `.apk` on every
 pull request (kept as a workflow artifact) and on version tags (attached to
 the release). To build on your own machine you need the Android SDK and NDK

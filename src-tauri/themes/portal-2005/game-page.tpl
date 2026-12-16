@@ -27,7 +27,8 @@
         <tr class="even"><td class="p-label">Tags</td><td>{$game.tags|join:", "|default:"-"}</td></tr>
         <tr class="odd"><td class="p-label">Added</td><td>{$game.added_at|date_format:"%e %B %Y"}</td></tr>
         <tr class="even"><td class="p-label">Last played</td><td>{$game.last_played|date_format:"%e %B %Y, %H:%M"|default:"never"}</td></tr>
-        <tr class="odd"><td class="p-label">File</td><td><code>{$game.executable_path}</code></td></tr>
+        <tr class="odd"><td class="p-label">Times played</td><td>{$game.play_count}</td></tr>
+        <tr class="even"><td class="p-label">File</td><td><code>{$game.executable_path}</code></td></tr>
       </table>
 
       <p class="p-buttons">

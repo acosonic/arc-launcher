@@ -29,6 +29,9 @@ export function canPlay(game: Game, p: PlatformInfo): boolean {
   return game.kind === 'android' ? p.installed_apps : p.can_launch
 }
 
+/** The game started last, with its new play count; the library on screen follows it. */
+export const started = writable<Game | null>(null)
+
 /** Starts a game, or says why it cannot be started here. */
 export async function launch(game: Game) {
   if (!canPlay(game, get(platform))) {
@@ -37,7 +40,10 @@ export async function launch(game: Game) {
   }
   const result = await api.launchGame(game.id)
   if (!result.started) say(result.message ?? `Could not start ${game.name}.`, 8000)
-  else holdMusic()
+  else {
+    holdMusic()
+    started.set(result.game)
+  }
   return result.started
 }
 

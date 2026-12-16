@@ -24,6 +24,8 @@ export interface NavHandlers {
   play: (id: string | null) => void
   /** Move to the next or previous section of the sidebar. */
   section: (step: 1 | -1) => void
+  /** Quit the app (Select / View / Share button). */
+  exit: () => void
 }
 
 const ARROWS: Record<string, Direction> = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' }
@@ -111,6 +113,7 @@ export function initNavigation(handlers: NavHandlers): () => void {
         break
       }
       case 'section': handlers.section(c.step); break
+      case 'exit': handlers.exit(); break
     }
   }
 

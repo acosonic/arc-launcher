@@ -1,0 +1,11 @@
+{
+  "name": "@acosonic/arc-launcher-mcp",
+  "version": "1.0.0",
+  "description": "MCP server for Arc Launcher — lets AI agents manage the game library and config",
+  "type": "module",
+  "main": "index.js",
+  "bin": { "arc-launcher-mcp": "./index.js" },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.0.0"
+  }
+}
