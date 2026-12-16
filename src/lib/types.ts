@@ -25,6 +25,8 @@ export interface Game {
   tags: string[]
   added_at: number
   last_played: number | null
+  /** How many times Play started it. */
+  play_count: number
 }
 
 export interface ApiKeys {

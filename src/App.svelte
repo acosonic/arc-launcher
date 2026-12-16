@@ -8,19 +8,20 @@
   import { toggleFavorite } from './lib/tpl/view'
   import PadHints from './lib/components/PadHints.svelte'
   import { onBackButtonPress, exit } from '@tauri-apps/api/app'
-  import { loadPlatform, launch, notice, platform, say, wide } from './lib/platform'
+  import { loadPlatform, launch, notice, platform, say, started, wide } from './lib/platform'
   import { goBack } from './lib/nav/back'
   import type { Game } from './lib/types'
   import Sidebar from './lib/components/Sidebar.svelte'
   import GameGrid from './lib/components/GameGrid.svelte'
   import GamePage from './lib/components/GamePage.svelte'
+  import Plays from './lib/components/Plays.svelte'
   import About from './lib/components/About.svelte'
   import { initMusic } from './lib/chip/music'
   import Settings from './lib/components/Settings.svelte'
   import Scan from './lib/components/Scan.svelte'
   import DropOverlay from './lib/components/DropOverlay.svelte'
 
-  type View = 'library' | 'scan' | 'settings' | 'about'
+  type View = 'library' | 'plays' | 'scan' | 'settings' | 'about'
 
   let games: Game[] = []
   let view: View = 'library'
@@ -86,7 +87,7 @@
   }
 
   // ── Keyboard and controller navigation ────────────────────────────────
-  const SECTIONS = ['library', 'favorites', 'scan', 'settings', 'about'] as const
+  const SECTIONS = ['library', 'favorites', 'plays', 'scan', 'settings', 'about'] as const
   /** The game whose page was opened last, to put focus back on its card. */
   let lastOpenedId = ''
 
@@ -151,7 +152,7 @@
   let drawer = false
   $: if ($wide) drawer = false
   $: title = selectedGame ? selectedGame.name
-    : view === 'scan' ? 'Scan' : view === 'settings' ? 'Settings' : view === 'about' ? 'About' : favoritesOnly ? 'Favorites' : 'Library'
+    : view === 'plays' ? 'Most played' : view === 'scan' ? 'Scan' : view === 'settings' ? 'Settings' : view === 'about' ? 'About' : favoritesOnly ? 'Favorites' : 'Library'
 
   /** Choosing something in the drawer closes it; typing in its search box does not. */
   function drawerClick(e: MouseEvent) {
@@ -194,6 +195,9 @@
     games = games.map(g => g.id === updated.id ? updated : g)
     if (selectedGame?.id === updated.id) selectedGame = updated
   }
+
+  // A game was started from anywhere: show its new play count.
+  $: if ($started) handleGameUpdate($started)
 
   // Ctrl+F, or "/" outside a text field, jumps to the search box.
   function onKey(e: KeyboardEvent) {
@@ -270,6 +274,8 @@
         on:update={e => handleGameUpdate(e.detail)}
         on:delete={e => handleGameDelete(e.detail)}
       />
+    {:else if view === 'plays'}
+      <Plays {games} on:select={e => { openGame(e.detail); refocus('[data-nav-default]') }} />
     {:else if view === 'scan'}
       <Scan busy={adding} on:add={e => queuePaths(e.detail)} on:added={e => { loadGames(); say(`Added ${e.detail.length} ${e.detail.length === 1 ? 'game' : 'games'}`) }}
         on:updated={e => { loadGames(); say(`Updated ${e.detail} ${e.detail === 1 ? 'game' : 'games'}`) }} />
