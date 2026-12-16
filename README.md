@@ -30,6 +30,7 @@
 - **🕹️ Emulator & platform detection** — ROMs and disc images are tagged with their system (SNES, Nintendo 64, PlayStation, PS2, GameCube, Dreamcast, …) by extension, folder name or disc header, with a sidebar filter. Emulators (PCSX2, Dolphin, RetroArch, …) are recognised too.
 - **🖼️ Rich metadata** — cover art, background, screenshots, description, genres and Metacritic from **RAWG**, with **TheGamesDB** as a fallback (great for retro titles).
 - **🎨 Generic cover art** — games without an image get a clean, deterministic placeholder (colour from the title + gamepad watermark) instead of a blank box.
+- **🖼️ Picture gallery** — open a game's screenshots large and step through them with the arrows on screen, the arrow keys, a swipe or a controller.
 - **🧲 Drag & drop** — drop an `.exe`, `.lnk`, `.AppImage` or a ROM anywhere on the window to add it.
 - **🐧 Linux apps** — installed games are picked up from `.desktop` entries (apt, Flatpak, Snap).
 - **⚙️ Advanced launch options** — add custom launch arguments per game (e.g. `--fullscreen`), with a live command preview.

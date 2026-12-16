@@ -10,6 +10,7 @@
   import Cover from './Cover.svelte'
   import TemplateView from './TemplateView.svelte'
   import Organize from './Organize.svelte'
+  import Gallery from './Gallery.svelte'
   import { playedText } from '../plays'
   import { component, gameData, toggleFavorite, type TemplateAction } from '../tpl/view'
   export let game: Game
@@ -17,7 +18,17 @@
   export let folders: string[] = []
   export let tagSuggestions: string[] = []
 
-  let lightbox: string | null = null
+  /** The pictures shown large, and which of them; null when closed. */
+  let lightbox: { images: string[]; index: number } | null = null
+  /** Opens the gallery at a screenshot, or shows a picture that is not one of them by itself. */
+  function zoom(src: string) {
+    const at = game.screenshots.indexOf(src)
+    lightbox = at >= 0 ? { images: game.screenshots, index: at } : { images: [src], index: 0 }
+  }
+  let strip: HTMLElement
+  let stripOverflows = false
+  function measureStrip() { stripOverflows = !!strip && strip.scrollWidth > strip.clientWidth + 4 }
+  $: game.screenshots, strip, setTimeout(measureStrip, 0)
   let coverError = false
   let refetching = false
   const emit = createEventDispatcher()
@@ -60,7 +71,7 @@
     else if (a.action === 'favorite') star()
     else if (a.action === 'refresh') { if (!refetching) handleRefetch() }
     else if (a.action === 'remove') confirmRemove = true
-    else if (a.action === 'zoom' && a.src) lightbox = a.src
+    else if (a.action === 'zoom' && a.src) zoom(a.src)
     else if (a.action === 'back') emit('back')
   }
 </script>
@@ -151,14 +162,27 @@
     {#if game.screenshots.length}
       <div class="mb-8">
         <h2 class="text-xs font-semibold text-dim uppercase tracking-widest mb-3">Screenshots</h2>
-        <div class="flex gap-3 overflow-x-auto pb-2">
-          {#each game.screenshots as url, i}
-            <!-- svelte-ignore a11y-no-noninteractive-element-interactions a11y-no-noninteractive-tabindex -->
-            <img src={url} alt="Screenshot {i+1}" tabindex="0"
-              class="h-36 rounded-lg object-cover cursor-zoom-in shrink-0 border border-border hover:border-accent/40 transition-colors"
-              on:click={() => lightbox = url}
-              on:keydown={e => e.key === 'Enter' && (lightbox = url)} />
-          {/each}
+        <div class="relative">
+          <div bind:this={strip} data-ui="screenshots" class="flex gap-3 overflow-x-auto pb-2 scroll-smooth">
+            {#each game.screenshots as url, i}
+              <!-- svelte-ignore a11y-no-noninteractive-element-interactions a11y-no-noninteractive-tabindex -->
+              <img src={url} alt="Screenshot {i+1}" tabindex="0" on:load={measureStrip}
+                class="h-36 rounded-lg object-cover cursor-zoom-in shrink-0 border border-border hover:border-accent/40 transition-colors"
+                on:click={() => zoom(url)}
+                on:keydown={e => e.key === 'Enter' && zoom(url)} />
+            {/each}
+          </div>
+          {#if stripOverflows}
+            <!-- A mouse has no sideways wheel: these page through the strip. -->
+            <button data-ui="strip-prev" aria-label="Earlier screenshots" tabindex="-1" on:click={() => strip.scrollBy({ left: -strip.clientWidth * 0.8 })}
+              class="hidden sm:flex absolute left-1 top-[4.5rem] -translate-y-1/2 w-9 h-9 items-center justify-center rounded-full bg-surface/90 border border-border text-dim hover:text-bright shadow-lg">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+            </button>
+            <button data-ui="strip-next" aria-label="More screenshots" tabindex="-1" on:click={() => strip.scrollBy({ left: strip.clientWidth * 0.8 })}
+              class="hidden sm:flex absolute right-1 top-[4.5rem] -translate-y-1/2 w-9 h-9 items-center justify-center rounded-full bg-surface/90 border border-border text-dim hover:text-bright shadow-lg">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
+            </button>
+          {/if}
         </div>
       </div>
     {/if}
@@ -193,9 +217,5 @@
 {/if}
 
 {#if lightbox}
-  <!-- svelte-ignore a11y-no-static-element-interactions a11y-click-events-have-key-events -->
-  <div data-ui="lightbox" data-nav-scope class="fixed inset-0 z-50 bg-bg/90 flex items-center justify-center cursor-zoom-out"
-    on:click={() => lightbox = null}>
-    <img src={lightbox} alt="Screenshot" class="max-w-[90vw] max-h-[90vh] rounded-xl border border-border" />
-  </div>
+  <Gallery images={lightbox.images} bind:index={lightbox.index} on:close={() => lightbox = null} />
 {/if}
