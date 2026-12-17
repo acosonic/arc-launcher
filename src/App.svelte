@@ -197,8 +197,9 @@
     if (selectedGame?.id === updated.id) selectedGame = updated
   }
 
-  // A game was started from anywhere: show its new play count.
-  $: if ($started) handleGameUpdate($started)
+  // A game was started from anywhere: show its new play count. Not as a
+  // reactive statement: what depends on `games` would not be worked out again.
+  onMount(() => started.subscribe(game => { if (game) handleGameUpdate(game) }))
 
   // Ctrl+F, or "/" outside a text field, jumps to the search box.
   function onKey(e: KeyboardEvent) {
