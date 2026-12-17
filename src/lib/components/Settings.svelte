@@ -4,6 +4,7 @@
   import { api } from '../tauri'
   import type { ApiKeys, Theme } from '../types'
   import { loadTheme } from '../theme'
+  import { reportBug, suggestIdea } from '../report'
   import { openUrl } from '@tauri-apps/plugin-opener'
 
   const openLink = (url: string) => openUrl(url).catch(() => {})
@@ -164,6 +165,13 @@
         <li>Paste keys above — they save automatically</li>
         <li>Drag any .exe or .lnk onto the launcher window</li>
       </ol>
+    </div>
+
+    <h2 class="text-base font-semibold mt-10 mb-1">Help</h2>
+    <p class="text-sm text-dim mb-4">Something does not work, or is missing? Tell us on GitHub. The form opens in your browser with the version and system filled in; nothing is sent before you send it. A free GitHub account is needed, and reports are public.</p>
+    <div class="flex flex-wrap gap-2">
+      <button data-ui="report-bug" on:click={reportBug} class="bg-surface hover:bg-border border border-border px-4 py-2.5 rounded-lg text-sm text-dim hover:text-bright transition-colors">Report a bug</button>
+      <button data-ui="suggest-idea" on:click={suggestIdea} class="bg-surface hover:bg-border border border-border px-4 py-2.5 rounded-lg text-sm text-dim hover:text-bright transition-colors">Suggest an idea</button>
     </div>
 
     <p class="mt-6 text-xs text-muted">App icon designed by Codex Astra 6.3.</p>

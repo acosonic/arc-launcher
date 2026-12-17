@@ -1,0 +1,11 @@
+name: Idea
+description: Something Arc Launcher should be able to do
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like?
+      description: And what would you use it for? Write in English or Serbian.
+    validations:
+      required: true

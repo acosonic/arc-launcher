@@ -1,0 +1,43 @@
+name: Bug report
+description: Something in Arc Launcher does not work as it should
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time. Write in English or Serbian.
+        This page is public: please leave out API keys, passwords and anything private.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: And what did you expect instead? A screenshot can be dragged in here.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can it be repeated?
+      placeholder: |
+        1. Open …
+        2. Click …
+  - type: input
+    id: game
+    attributes:
+      label: Game or emulator
+      description: If it is about one. The name and, for an emulator, its version.
+  # "Report a bug" in the app fills in the next two by their id.
+  - type: input
+    id: version
+    attributes:
+      label: Version of Arc Launcher
+      description: Shown on the About screen.
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: System
+      description: For example Windows 11, macOS 15, Ubuntu 24.04, Android 15.
+    validations:
+      required: true

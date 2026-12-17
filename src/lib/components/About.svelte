@@ -12,6 +12,7 @@
   import type { PadCommand } from '../nav/gamepad'
   import { focusDefault, inputMode, interceptPad } from '../nav'
   import { platform } from '../platform'
+  import { reportBug } from '../report'
   import Flight from './Flight.svelte'
 
   let version = ''
@@ -187,6 +188,7 @@
       <button data-hit on:click={() => open('https://acosonic.github.io/arc-launcher/')} class="px-3 py-1.5 border border-white/30 text-white/75 hover:text-white hover:border-white">WEBSITE</button>
       <button data-hit on:click={() => open('https://github.com/acosonic/arc-launcher')} class="px-3 py-1.5 border border-white/30 text-white/75 hover:text-white hover:border-white">SOURCE</button>
       <button data-hit on:click={() => open('https://github.com/acosonic/arc-launcher/releases')} class="px-3 py-1.5 border border-white/30 text-white/75 hover:text-white hover:border-white">RELEASES</button>
+      <button data-hit data-ui="report-bug" on:click={reportBug} class="px-3 py-1.5 border border-white/30 text-white/75 hover:text-white hover:border-white">REPORT A BUG</button>
     </div>
   </div>
 
